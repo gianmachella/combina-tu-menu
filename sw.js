@@ -1,11 +1,13 @@
 "use strict";
 /* Service worker: caché offline básico de Combina tu Menú */
-const CACHE = "combina-tu-menu-v1";
+const CACHE = "combina-tu-menu-v2";
 const ARCHIVOS = [
   ".",
   "index.html",
   "styles.css",
   "recipes.js",
+  "recipes-en.js",
+  "substitutions.js",
   "app.js",
   "manifest.webmanifest",
   "icons/icon-192.png",

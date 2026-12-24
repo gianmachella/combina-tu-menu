@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combina tu Menú — Inventa tu menú de hoy</title>
+<meta name="description" content="Combina entrante, plato principal y postre. Miles de menús, recetas paso a paso y lista de compras, pensado para cocinar en familia.">
+<meta name="theme-color" content="#e4572e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Combina tu Menú">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">🍽️ Tu libro de menús, ahora digital</p>
+    <h1>Combina tu Menú</h1>
+    <p class="hero-sub">Entrante + plato principal + postre. Gira las tarjetas, bloquea lo que te guste y cocina paso a paso, sin pelear con la pregunta de todos los días: <em>¿qué cocinamos hoy?</em></p>
+    <div class="hero-actions">
+      <button id="btn-inventar-hero" class="btn btn-big btn-primary" type="button">🎲 Inventar menú</button>
+      <a class="btn btn-big btn-ghost" href="#instalar">📲 Instalar en el iPad</a>
+    </div>
+    <p class="hero-note" id="combo-count"></p>
+  </div>
+</header>
+
+<main>
+  <section aria-label="Filtros" class="panel">
+    <h2>¿Cómo lo quieres hoy?</h2>
+    <p class="hint">Toca uno o varios filtros. Si una categoría se queda sin recetas con esa mezcla, te avisamos y no cambiamos tu tarjeta.</p>
+    <div id="filtros" class="chips" role="group" aria-label="Filtros de recetas"></div>
+    <p id="filtro-aviso" class="aviso" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-label="Combinador de menú">
+    <div id="tarjetas" class="tarjetas"></div>
+    <div class="acciones-menu">
+      <button id="btn-inventar" class="btn btn-big btn-primary" type="button">🎲 Inventar menú</button>
+      <button id="btn-favorito" class="btn btn-big" type="button">⭐ Guardar favorito</button>
+      <button id="btn-lista" class="btn btn-big" type="button">🛒 Lista de compras</button>
+    </div>
+    <p id="menu-aviso" class="aviso" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="seccion-lista" aria-label="Lista de compras">
+    <h2>🛒 Lista de compras</h2>
+    <p class="hint">Se arma con los tres platos de tu menú. Marca lo que ya tienes o lo que ya echaste en el carrito.</p>
+    <div id="lista-compras"></div>
+    <div class="row">
+      <button id="btn-copiar-lista" class="btn" type="button">📋 Copiar lista</button>
+      <button id="btn-limpiar-lista" class="btn" type="button">🧹 Desmarcar todo</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Menús favoritos">
+    <h2>⭐ Tus menús favoritos</h2>
+    <div id="favoritos"></div>
+  </section>
+
+  <section class="panel" aria-label="Agregar receta propia">
+    <h2>👩‍🍳 Agrega tu receta</h2>
+    <p class="hint">Las recetas de la casa entran al combinador igual que las demás. Quedan guardadas en este iPad o navegador.</p>
+    <form id="form-receta">
+      <label>Nombre de la receta
+        <input name="nombre" required maxlength="80" placeholder="Ej.: Pollo de la abuela">
+      </label>
+      <div class="grid-2">
+        <label>Categoría
+          <select name="categoria">
+            <option value="entrante">Entrante</option>
+            <option value="principal">Plato principal</option>
+            <option value="postre">Postre</option>
+          </select>
+        </label>
+        <label>Tiempo (minutos)
+          <input name="tiempo" type="number" min="1" max="600" value="30" required>
+        </label>
+        <label>Porciones
+          <input name="porciones" type="number" min="1" max="50" value="4" required>
+        </label>
+        <label>Dificultad
+          <select name="dificultad">
+            <option>Fácil</option>
+            <option>Media</option>
+            <option>Avanzada</option>
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Etiquetas</legend>
+        <div id="form-etiquetas" class="chips"></div>
+      </fieldset>
+      <label>Ingredientes (uno por línea, con cantidad)
+        <textarea name="ingredientes" rows="6" required placeholder="2 tazas de arroz&#10;1 cucharadita de sal"></textarea>
+      </label>
+      <label>Pasos (uno por línea)
+        <textarea name="pasos" rows="6" required placeholder="Lava el arroz.&#10;Cocina a fuego bajo 18 minutos."></textarea>
+      </label>
+      <button class="btn btn-big btn-primary" type="submit">➕ Guardar mi receta</button>
+      <p id="form-aviso" class="aviso" role="status" aria-live="polite"></p>
+    </form>
+    <div id="mis-recetas"></div>
+  </section>
+
+  <section class="panel planes" aria-label="Planes">
+    <h2>Planes <span class="badge">propuesta</span></h2>
+    <div class="planes-grid">
+      <article class="plan">
+        <h3>Prueba gratis</h3>
+        <p class="precio">$0</p>
+        <ul>
+          <li>Combinador completo de 3 tarjetas</li>
+          <li>Catálogo inicial de recetas</li>
+          <li>Lista de compras y favoritos</li>
+        </ul>
+      </article>
+      <article class="plan plan-premium">
+        <h3>Premium</h3>
+        <p class="precio">Próximamente</p>
+        <ul>
+          <li>Colecciones nuevas cada mes</li>
+          <li>Menú semanal automático</li>
+          <li>Sincronización entre dispositivos</li>
+        </ul>
+      </article>
+    </div>
+    <p class="hint">Esto es una propuesta de planes para validar la idea: hoy no se cobra nada ni se pide tarjeta.</p>
+  </section>
+
+  <section class="panel" id="instalar" aria-label="Instalar en el iPad">
+    <h2>📲 Instalar en el iPad</h2>
+    <ol class="pasos-instalar">
+      <li>Abre esta página en <strong>Safari</strong> en el iPad.</li>
+      <li>Toca <strong>Compartir</strong> (el cuadro con la flecha hacia arriba).</li>
+      <li>Toca <strong>«Añadir a pantalla de inicio»</strong> y confirma. Queda como una app, con su icono, y funciona sin internet después de la primera carga.</li>
+    </ol>
+    <p class="hint">Tus favoritos, tu lista y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.</p>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Combina tu Menú</strong> — recetas originales hechas para cocinar en familia.</p>
+  <p class="hint">Nombre comercial de trabajo: debe validarse (marca y dominio) antes de vender el producto.</p>
+</footer>
+
+<div id="overlay" class="overlay" hidden>
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-titulo">
+    <button id="overlay-cerrar" class="btn-cerrar" type="button" aria-label="Cerrar">✕</button>
+    <div id="overlay-contenido"></div>
+  </div>
+</div>
+
+<script src="recipes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

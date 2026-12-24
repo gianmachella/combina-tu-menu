@@ -121,3 +121,24 @@ footer{text-align:center;padding:30px 20px 50px;color:var(--suave)}
   .overlay-card{padding:26px 20px}
   body{font-size:18px}
 }
+
+/* Selector de idioma */
+.lang-switch{display:flex;gap:0;justify-content:center;margin-bottom:22px}
+.lang-btn{appearance:none;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;
+  font-size:1.1rem;padding:10px 26px;cursor:pointer;min-height:52px}
+.lang-btn:first-child{border-radius:999px 0 0 999px}
+.lang-btn:last-child{border-radius:0 999px 999px 0;border-left:none}
+.lang-btn.lang-activo{background:#fff;color:var(--coral-osc)}
+/* Sustituciones */
+.ingrediente-item{display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--borde);flex-wrap:wrap}
+.ingrediente-item.reemplazado{background:#f2fbfa;border-radius:12px;padding:10px}
+.ingrediente-acciones{display:flex;gap:8px;flex-wrap:wrap}
+.btn-mini{min-height:48px;padding:8px 16px;font-size:.98rem;border-radius:12px}
+.opcion-sustitucion{border:2px solid var(--borde);border-radius:16px;padding:18px 20px;margin:14px 0}
+.opcion-sustitucion h3{margin:.1em 0}
+.no-tengo-row{align-items:stretch}
+.no-tengo-row input{flex:1;min-width:220px;padding:14px;border:2px solid var(--borde);
+  border-radius:14px;font-size:1.15rem;font-family:inherit}
+.receta-sin{display:flex;justify-content:space-between;gap:14px;align-items:center;
+  border:2px solid var(--borde);border-radius:14px;padding:12px 18px;margin:10px 0;flex-wrap:wrap}

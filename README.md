@@ -4,6 +4,8 @@ Tu libro de menús, ahora digital: combina **entrante + plato principal + postre
 bloquea lo que te guste, cocina paso a paso con letra grande y arma tu lista de compras.
 
 Recetas simples y caseras, con ingredientes comunes de supermercado y pocos vegetales.
+App **bilingüe ES/EN** (selector ES | EN, español por defecto) y con **opciones de
+reemplazo de ingredientes** simples, incluido el modo «No tengo esto».
 Todo el contenido es original.
 
 **En vivo:** https://gianmachella.github.io/combina-tu-menu/
@@ -23,6 +25,9 @@ Queda como una app, con su icono, y funciona sin internet después de la primera
 - 36 recetas iniciales (12 por categoría) con ingredientes y pasos cortos.
 - Modo cocina paso a paso con letra grande; intenta mantener la pantalla encendida (Wake Lock).
 - Menús favoritos, lista de compras marcable y recetas propias de la casa.
+- Reemplazo de ingredientes en cada receta (se actualizan receta, modo cocina y lista;
+  reversible) y modo «No tengo esto» con reemplazos o recetas que no usan ese ingrediente.
+- Interfaz y recetas en español e inglés; las recetas propias quedan en el idioma en que se escriban.
 
 ## Datos locales
 

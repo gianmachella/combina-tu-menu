@@ -18,12 +18,16 @@
 <body>
 <header class="hero">
   <div class="hero-inner">
-    <p class="eyebrow">🍽️ Tu libro de menús, ahora digital</p>
+    <div class="lang-switch" role="group" aria-label="Idioma / Language">
+      <button type="button" id="lang-es" class="lang-btn">ES</button>
+      <button type="button" id="lang-en" class="lang-btn">EN</button>
+    </div>
+    <p class="eyebrow" data-i18n="eyebrow">🍽️ Tu libro de menús, ahora digital</p>
     <h1>Combina tu Menú</h1>
-    <p class="hero-sub">Entrante + plato principal + postre. Gira las tarjetas, bloquea lo que te guste y cocina paso a paso, sin pelear con la pregunta de todos los días: <em>¿qué cocinamos hoy?</em></p>
+    <p class="hero-sub" data-i18n="heroSub">Entrante + plato principal + postre. Gira las tarjetas, bloquea lo que te guste y cocina paso a paso, sin pelear con la pregunta de todos los días: ¿qué cocinamos hoy?</p>
     <div class="hero-actions">
-      <button id="btn-inventar-hero" class="btn btn-big btn-primary" type="button">🎲 Inventar menú</button>
-      <a class="btn btn-big btn-ghost" href="#instalar">📲 Instalar en el iPad</a>
+      <button id="btn-inventar-hero" class="btn btn-big btn-primary" type="button" data-i18n="invent">🎲 Inventar menú</button>
+      <a class="btn btn-big btn-ghost" href="#instalar" data-i18n="installBtn">📲 Instalar en el iPad</a>
     </div>
     <p class="hero-note" id="combo-count"></p>
   </div>
@@ -31,8 +35,8 @@
 
 <main>
   <section aria-label="Filtros" class="panel">
-    <h2>¿Cómo lo quieres hoy?</h2>
-    <p class="hint">Toca uno o varios filtros. Si una categoría se queda sin recetas con esa mezcla, te avisamos y no cambiamos tu tarjeta.</p>
+    <h2 data-i18n="filtersTitle">¿Cómo lo quieres hoy?</h2>
+    <p class="hint" data-i18n="filtersHint">Toca uno o varios filtros. Si una categoría se queda sin recetas con esa mezcla, te avisamos y no cambiamos tu tarjeta.</p>
     <div id="filtros" class="chips" role="group" aria-label="Filtros de recetas"></div>
     <p id="filtro-aviso" class="aviso" role="status" aria-live="polite"></p>
   </section>
@@ -40,112 +44,123 @@
   <section aria-label="Combinador de menú">
     <div id="tarjetas" class="tarjetas"></div>
     <div class="acciones-menu">
-      <button id="btn-inventar" class="btn btn-big btn-primary" type="button">🎲 Inventar menú</button>
-      <button id="btn-favorito" class="btn btn-big" type="button">⭐ Guardar favorito</button>
-      <button id="btn-lista" class="btn btn-big" type="button">🛒 Lista de compras</button>
+      <button id="btn-inventar" class="btn btn-big btn-primary" type="button" data-i18n="invent">🎲 Inventar menú</button>
+      <button id="btn-favorito" class="btn btn-big" type="button" data-i18n="saveFav">⭐ Guardar favorito</button>
+      <button id="btn-lista" class="btn btn-big" type="button" data-i18n="shoppingList">🛒 Lista de compras</button>
     </div>
     <p id="menu-aviso" class="aviso" role="status" aria-live="polite"></p>
   </section>
 
   <section class="panel" id="seccion-lista" aria-label="Lista de compras">
-    <h2>🛒 Lista de compras</h2>
-    <p class="hint">Se arma con los tres platos de tu menú. Marca lo que ya tienes o lo que ya echaste en el carrito.</p>
+    <h2 data-i18n="shoppingList">🛒 Lista de compras</h2>
+    <p class="hint" data-i18n="listHint">Se arma con los tres platos de tu menú. Marca lo que ya tienes o lo que ya echaste en el carrito.</p>
     <div id="lista-compras"></div>
     <div class="row">
-      <button id="btn-copiar-lista" class="btn" type="button">📋 Copiar lista</button>
-      <button id="btn-limpiar-lista" class="btn" type="button">🧹 Desmarcar todo</button>
+      <button id="btn-copiar-lista" class="btn" type="button" data-i18n="copyList">📋 Copiar lista</button>
+      <button id="btn-limpiar-lista" class="btn" type="button" data-i18n="clearList">🧹 Desmarcar todo</button>
     </div>
   </section>
 
+
+  <section class="panel" id="seccion-no-tengo" aria-label="No tengo un ingrediente">
+    <h2 data-i18n="noTengoTitle">🚫 No tengo esto</h2>
+    <p class="hint" data-i18n="noTengoHint">Escribe el ingrediente que te falta y te proponemos reemplazos simples o recetas que no lo usan.</p>
+    <div class="row no-tengo-row">
+      <input id="no-tengo-input" type="text" data-i18n-ph="noTengoPh" placeholder="Ej.: leche, pollo, queso…">
+      <button id="btn-no-tengo" class="btn btn-big btn-primary" type="button" data-i18n="buscar">Buscar opciones</button>
+    </div>
+    <div id="no-tengo-resultados"></div>
+  </section>
+
   <section class="panel" aria-label="Menús favoritos">
-    <h2>⭐ Tus menús favoritos</h2>
+    <h2 data-i18n="favsTitle">⭐ Tus menús favoritos</h2>
     <div id="favoritos"></div>
   </section>
 
   <section class="panel" aria-label="Agregar receta propia">
-    <h2>👩‍🍳 Agrega tu receta</h2>
-    <p class="hint">Las recetas de la casa entran al combinador igual que las demás. Quedan guardadas en este iPad o navegador.</p>
+    <h2 data-i18n="addTitle">👩‍🍳 Agrega tu receta</h2>
+    <p class="hint" data-i18n="addHint">Las recetas de la casa entran al combinador igual que las demás. Quedan guardadas en este iPad o navegador, en el idioma en que las escribas.</p>
     <form id="form-receta">
-      <label>Nombre de la receta
-        <input name="nombre" required maxlength="80" placeholder="Ej.: Pollo de la abuela">
+      <label><span data-i18n="fName">Nombre de la receta</span>
+        <input name="nombre" required maxlength="80" data-i18n-ph="fNamePh" placeholder="Ej.: Pollo de la abuela">
       </label>
       <div class="grid-2">
-        <label>Categoría
+        <label><span data-i18n="fCategory">Categoría</span>
           <select name="categoria">
-            <option value="entrante">Entrante</option>
-            <option value="principal">Plato principal</option>
-            <option value="postre">Postre</option>
+            <option value="entrante" data-i18n="catEntrante">Entrante</option>
+            <option value="principal" data-i18n="catPrincipal">Plato principal</option>
+            <option value="postre" data-i18n="catPostre">Postre</option>
           </select>
         </label>
-        <label>Tiempo (minutos)
+        <label><span data-i18n="fTime">Tiempo (minutos)</span>
           <input name="tiempo" type="number" min="1" max="600" value="30" required>
         </label>
-        <label>Porciones
+        <label><span data-i18n="fServings">Porciones</span>
           <input name="porciones" type="number" min="1" max="50" value="4" required>
         </label>
-        <label>Dificultad
+        <label><span data-i18n="fDifficulty">Dificultad</span>
           <select name="dificultad">
-            <option>Fácil</option>
-            <option>Media</option>
-            <option>Avanzada</option>
+            <option data-i18n="diffEasy">Fácil</option>
+            <option data-i18n="diffMedium">Media</option>
+            <option data-i18n="diffHard">Avanzada</option>
           </select>
         </label>
       </div>
       <fieldset>
-        <legend>Etiquetas</legend>
+        <legend data-i18n="fTags">Etiquetas</legend>
         <div id="form-etiquetas" class="chips"></div>
       </fieldset>
-      <label>Ingredientes (uno por línea, con cantidad)
-        <textarea name="ingredientes" rows="6" required placeholder="2 tazas de arroz&#10;1 cucharadita de sal"></textarea>
+      <label><span data-i18n="fIngredients">Ingredientes (uno por línea, con cantidad)</span>
+        <textarea name="ingredientes" rows="6" required data-i18n-ph="fIngredientsPh" placeholder="2 tazas de arroz&#10;1 cucharadita de sal"></textarea>
       </label>
-      <label>Pasos (uno por línea)
-        <textarea name="pasos" rows="6" required placeholder="Lava el arroz.&#10;Cocina a fuego bajo 18 minutos."></textarea>
+      <label><span data-i18n="fSteps">Pasos (uno por línea)</span>
+        <textarea name="pasos" rows="6" required data-i18n-ph="fStepsPh" placeholder="Lava el arroz.&#10;Cocina a fuego bajo 18 minutos."></textarea>
       </label>
-      <button class="btn btn-big btn-primary" type="submit">➕ Guardar mi receta</button>
+      <button class="btn btn-big btn-primary" type="submit" data-i18n="fSave">➕ Guardar mi receta</button>
       <p id="form-aviso" class="aviso" role="status" aria-live="polite"></p>
     </form>
     <div id="mis-recetas"></div>
   </section>
 
   <section class="panel planes" aria-label="Planes">
-    <h2>Planes <span class="badge">propuesta</span></h2>
+    <h2><span data-i18n="plansTitle">Planes</span> <span class="badge" data-i18n="plansBadge">propuesta</span></h2>
     <div class="planes-grid">
       <article class="plan">
-        <h3>Prueba gratis</h3>
+        <h3 data-i18n="planFree">Prueba gratis</h3>
         <p class="precio">$0</p>
         <ul>
-          <li>Combinador completo de 3 tarjetas</li>
-          <li>Catálogo inicial de recetas</li>
-          <li>Lista de compras y favoritos</li>
+          <li data-i18n="planFree1">Combinador completo de 3 tarjetas</li>
+          <li data-i18n="planFree2">Catálogo inicial de recetas</li>
+          <li data-i18n="planFree3">Lista de compras y favoritos</li>
         </ul>
       </article>
       <article class="plan plan-premium">
         <h3>Premium</h3>
-        <p class="precio">Próximamente</p>
+        <p class="precio" data-i18n="planSoon">Próximamente</p>
         <ul>
-          <li>Colecciones nuevas cada mes</li>
-          <li>Menú semanal automático</li>
-          <li>Sincronización entre dispositivos</li>
+          <li data-i18n="planPrem1">Colecciones nuevas cada mes</li>
+          <li data-i18n="planPrem2">Menú semanal automático</li>
+          <li data-i18n="planPrem3">Sincronización entre dispositivos</li>
         </ul>
       </article>
     </div>
-    <p class="hint">Esto es una propuesta de planes para validar la idea: hoy no se cobra nada ni se pide tarjeta.</p>
+    <p class="hint" data-i18n="plansHint">Esto es una propuesta de planes para validar la idea: hoy no se cobra nada ni se pide tarjeta.</p>
   </section>
 
   <section class="panel" id="instalar" aria-label="Instalar en el iPad">
-    <h2>📲 Instalar en el iPad</h2>
+    <h2 data-i18n="installTitle">📲 Instalar en el iPad</h2>
     <ol class="pasos-instalar">
-      <li>Abre esta página en <strong>Safari</strong> en el iPad.</li>
-      <li>Toca <strong>Compartir</strong> (el cuadro con la flecha hacia arriba).</li>
-      <li>Toca <strong>«Añadir a pantalla de inicio»</strong> y confirma. Queda como una app, con su icono, y funciona sin internet después de la primera carga.</li>
+      <li data-i18n="install1">Abre esta página en Safari en el iPad.</li>
+      <li data-i18n="install2">Toca Compartir (el cuadro con la flecha hacia arriba).</li>
+      <li data-i18n="install3">Toca «Añadir a pantalla de inicio» y confirma. Queda como una app, con su icono, y funciona sin internet después de la primera carga.</li>
     </ol>
-    <p class="hint">Tus favoritos, tu lista y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.</p>
+    <p class="hint" data-i18n="localNote">Tus favoritos, tu lista y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.</p>
   </section>
 </main>
 
 <footer>
-  <p><strong>Combina tu Menú</strong> — recetas originales hechas para cocinar en familia.</p>
-  <p class="hint">Nombre comercial de trabajo: debe validarse (marca y dominio) antes de vender el producto.</p>
+  <p data-i18n="footer1">Combina tu Menú — recetas originales hechas para cocinar en familia.</p>
+  <p class="hint" data-i18n="footer2">Nombre comercial de trabajo: debe validarse (marca y dominio) antes de vender el producto.</p>
 </footer>
 
 <div id="overlay" class="overlay" hidden>
@@ -156,6 +171,8 @@
 </div>
 
 <script src="recipes.js"></script>
+<script src="recipes-en.js"></script>
+<script src="substitutions.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

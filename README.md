@@ -1,12 +1,10 @@
 # Combina tu Menú 🍽️
 
-Tu libro de menús, ahora digital: combina **entrante + plato principal + postre**,
-bloquea lo que te guste, cocina paso a paso con letra grande y arma tu lista de compras.
+Almuerzo y cena sin pensar: un solo **plato principal**, simple y fácil, para
+resolver qué cocinar hoy y toda la semana.
 
-Recetas simples y caseras, con ingredientes comunes de supermercado y pocos vegetales.
-App **bilingüe ES/EN** (selector ES | EN, español por defecto) y con **opciones de
-reemplazo de ingredientes** simples, incluido el modo «No tengo esto».
-Todo el contenido es original.
+App **bilingüe ES/EN** (selector ES | EN, español por defecto), con **reemplazo
+de ingredientes** y modo «No tengo esto». Todo el contenido es original.
 
 **En vivo:** https://gianmachella.github.io/combina-tu-menu/
 
@@ -18,27 +16,31 @@ Todo el contenido es original.
 
 Queda como una app, con su icono, y funciona sin internet después de la primera carga.
 
-## Qué hace
+## Módulos
 
-- Combinador de 3 tarjetas con botón «Inventar menú», cambio por tarjeta y bloqueo.
-- Filtros: venezolano, rápido (≤30 min), saludable, económico, celebración, para niños.
-- 36 recetas iniciales (12 por categoría) con ingredientes y pasos cortos.
-- Modo cocina paso a paso con letra grande; intenta mantener la pantalla encendida (Wake Lock).
-- Menús favoritos, lista de compras marcable y recetas propias de la casa.
-- Reemplazo de ingredientes en cada receta (se actualizan receta, modo cocina y lista;
-  reversible) y modo «No tengo esto» con reemplazos o recetas que no usan ese ingrediente.
-- **Mi semana / My Week:** planifica de lunes a domingo (plato principal obligatorio,
-  entrante y postre opcionales), completa la semana sin repetir principales y genera
-  una sola lista de compras consolidada, agrupada por departamentos, pensada para
-  comprar en un solo Walmart (con enlace de búsqueda por artículo; sin precios ni
-  disponibilidad en vivo). Porciones ajustables (5 por defecto).
-- Interfaz y recetas en español e inglés; las recetas propias quedan en el idioma en que se escriban.
+- **☀️ Hoy:** elige almuerzo o cena, filtra (rápido, económico, venezolano,
+  para niños, saludable, y por base: pollo, carne, cerdo, pasta, arroz, huevos,
+  atún/pescado) y toca «Dame una idea». «Otra idea» no repite las últimas.
+- **📅 Mi semana:** módulo aparte para planificar **almuerzo y cena de lunes a
+  domingo** (14 comidas). Inventa, elige del catálogo/favoritos/recetas de la
+  casa, bloquea espacios y completa la semana sin repetir platos.
+- **📖 Recetas:** buscador y filtros sobre el catálogo completo de platos
+  principales (96 recetas simples: máximo 7 ingredientes comunes, pocos
+  vegetales), favoritos, recetas de la casa y «No tengo esto».
+- **🛒 Compras:** una sola lista consolidada de la semana, sin duplicados,
+  agrupada por departamentos en orden de recorrido, pensada para comprar en un
+  solo Walmart (término de búsqueda en inglés y enlace por artículo; sin
+  precios ni disponibilidad en vivo). Porciones ajustables (5 por defecto),
+  marcar comprado o «ya lo tengo», copiar, compartir e imprimir.
+
+Modo cocina paso a paso con letra grande; intenta mantener la pantalla
+encendida (Wake Lock). Intro animada y acciones animadas en toda la app.
 
 ## Datos locales
 
-Tus favoritos, tu lista, tu plan semanal y tus recetas propias se guardan en el navegador de ese
-dispositivo (`localStorage`). Por ahora **no se sincronizan** entre dispositivos:
-lo que guardes en el iPad no aparece solo en el teléfono.
+Tus favoritos, tu semana y tus recetas propias se guardan en el navegador de
+ese dispositivo (`localStorage`). Por ahora **no se sincronizan** entre
+dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.
 
 ## Tecnología
 

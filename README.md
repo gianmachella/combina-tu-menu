@@ -27,11 +27,16 @@ Queda como una app, con su icono, y funciona sin internet después de la primera
 - Menús favoritos, lista de compras marcable y recetas propias de la casa.
 - Reemplazo de ingredientes en cada receta (se actualizan receta, modo cocina y lista;
   reversible) y modo «No tengo esto» con reemplazos o recetas que no usan ese ingrediente.
+- **Mi semana / My Week:** planifica de lunes a domingo (plato principal obligatorio,
+  entrante y postre opcionales), completa la semana sin repetir principales y genera
+  una sola lista de compras consolidada, agrupada por departamentos, pensada para
+  comprar en un solo Walmart (con enlace de búsqueda por artículo; sin precios ni
+  disponibilidad en vivo). Porciones ajustables (5 por defecto).
 - Interfaz y recetas en español e inglés; las recetas propias quedan en el idioma en que se escriban.
 
 ## Datos locales
 
-Tus favoritos, tu lista y tus recetas propias se guardan en el navegador de ese
+Tus favoritos, tu lista, tu plan semanal y tus recetas propias se guardan en el navegador de ese
 dispositivo (`localStorage`). Por ahora **no se sincronizan** entre dispositivos:
 lo que guardes en el iPad no aparece solo en el teléfono.
 

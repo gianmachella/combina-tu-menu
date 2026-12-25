@@ -318,3 +318,59 @@ body.idioma-cambia main,body.idioma-cambia .hero-inner{animation:contenidoEntra 
   .semana-item-acciones,.semana-lista .row{display:none!important}
   .semana-item{break-inside:avoid}
 }
+
+/* ===== v5: módulos aparte, solo plato principal ===== */
+.hero-compacta{padding:34px 20px 30px}
+.hero-compacta h1{font-size:clamp(2.2rem,6vw,3.6rem)}
+.tabs{position:sticky;top:0;z-index:40;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+  padding:14px 16px;background:rgba(255,248,236,.96);border-bottom:2px solid var(--borde);
+  backdrop-filter:blur(8px)}
+.tab{appearance:none;border:2px solid var(--borde);background:#fff;color:var(--tinta);
+  font-weight:800;font-size:1.18rem;padding:16px 26px;border-radius:999px;min-height:60px;cursor:pointer;
+  transition:transform .14s ease,background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.tab:active{transform:scale(.95)}
+.tab-activa{background:var(--coral);border-color:var(--coral);color:#fff;
+  box-shadow:0 8px 22px rgba(228,87,46,.35)}
+.tab-panel{margin-top:22px}
+.tab-panel[hidden]{display:none}
+.tab-panel.tab-entra{animation:contenidoEntra .38s ease}
+.comida-selector{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 8px}
+.comida-btn{appearance:none;border:3px solid var(--borde);background:var(--crema);color:var(--tinta);
+  font-weight:800;font-size:1.5rem;padding:22px;border-radius:20px;min-height:76px;cursor:pointer;
+  transition:transform .14s ease,background-color .2s ease,border-color .2s ease}
+.comida-btn:active{transform:scale(.96)}
+.comida-btn.comida-activa{background:var(--teal);border-color:var(--teal);color:#fff;
+  box-shadow:0 10px 26px rgba(14,124,123,.35)}
+.idea-vacia{text-align:center;padding:34px 10px 10px}
+.idea-emoji{font-size:4.6rem;margin:0}
+.tarjeta-idea{margin:18px 0 22px;text-align:left}
+.tarjeta-idea h3{font-size:clamp(1.9rem,4.5vw,2.7rem)}
+.acciones-plato{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.recetas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin:18px 0}
+.receta-card{background:var(--crema);border:2px solid var(--borde);border-radius:var(--radio);
+  padding:20px;display:flex;flex-direction:column}
+.receta-card h3{font-size:1.4rem;line-height:1.2;margin:.25em 0}
+.receta-card .tarjeta-acciones{margin-top:auto}
+.semana-slot-almuerzo{border-left:8px solid var(--mostaza)}
+.semana-slot-cena{border-left:8px solid var(--teal)}
+.semana-slot.slot-bloqueado{outline:3px solid var(--mostaza)}
+.semana-elegir-dia{margin:18px 0 6px;text-transform:capitalize}
+.semana-elegir-mitad{flex:1;min-width:240px}
+#btn-ir-compras.btn-lista-lista{box-shadow:0 0 0 4px var(--mostaza),0 10px 26px rgba(228,87,46,.35);
+  animation:listaLista 1.6s ease-in-out infinite}
+@media (max-width:640px){
+  .tab{font-size:1.02rem;padding:14px 16px;min-height:56px;flex:1}
+  .comida-btn{font-size:1.25rem;padding:18px 8px}
+  .recetas-grid{grid-template-columns:1fr}
+}
+@media print{
+  body>*{display:none!important}
+  main{display:block!important;max-width:none;padding:0}
+  main>*{display:none!important}
+  #tab-compras{display:block!important}
+  #tab-compras .panel{border:none;box-shadow:none;padding:0;margin:0}
+  #seccion-compras>*{display:none!important}
+  #compras-lista-wrap{display:block!important}
+  .semana-item-acciones,.semana-lista .row{display:none!important}
+  .semana-item{break-inside:avoid}
+}

@@ -1,6 +1,8 @@
 "use strict";
 
-/* Combina tu Menú — lógica de la app. Datos en localStorage del dispositivo. */
+/* Combina tu Menú v5 — módulos aparte: Hoy / Mi semana / Recetas / Compras.
+   Enfoque total en plato principal para almuerzo y cena.
+   Datos en localStorage del dispositivo. */
 
 const $ = function (sel) { return document.querySelector(sel); };
 
@@ -13,7 +15,39 @@ function leer(clave, defecto) {
 function guardar(clave, valor) {
   try { localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) { /* almacenamiento lleno o bloqueado */ }
 }
-
+function escapar(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function alAzar(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
+function aviso(id, texto) {
+  const el = $(id);
+  if (el) el.textContent = texto || "";
+}
+const movimientoReducido = window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animar(el, clase, duracion) {
+  if (!el || movimientoReducido) return;
+  el.classList.remove(clase);
+  void el.offsetWidth;
+  el.classList.add(clase);
+  setTimeout(function () { el.classList.remove(clase); }, duracion || 600);
+}
+let toastTimer = null;
+function mostrarToast(texto) {
+  const toast = $("#toast");
+  if (!toast) return;
+  toast.textContent = texto;
+  toast.hidden = false;
+  toast.classList.remove("toast-sale");
+  animar(toast, "toast-entra", 450);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toast.classList.add("toast-sale");
+    setTimeout(function () { toast.hidden = true; toast.classList.remove("toast-sale"); }, 320);
+  }, 2600);
+}
 
 /* ---------- Idioma ES/EN ---------- */
 let idioma = leer("ctm_idioma", "es");
@@ -21,108 +55,55 @@ if (idioma !== "en") idioma = "es";
 
 const I18N = {
   es: {
-    titulo: "Combina tu Menú — Inventa tu menú de hoy",
-    eyebrow: "🍽️ Tu libro de menús, ahora digital",
-    heroSub: "Entrante + plato principal + postre. Gira las tarjetas, bloquea lo que te guste y cocina paso a paso, sin pelear con la pregunta de todos los días: ¿qué cocinamos hoy?",
-    invent: "🎲 Inventar menú", installBtn: "📲 Instalar en el iPad",
-    filtersTitle: "¿Cómo lo quieres hoy?",
-    filtersHint: "Toca uno o varios filtros. Si una categoría se queda sin recetas con esa mezcla, te avisamos y no cambiamos tu tarjeta.",
-    saveFav: "⭐ Guardar favorito", shoppingList: "🛒 Lista de compras",
-    listHint: "Se arma con los tres platos de tu menú. Marca lo que ya tienes o lo que ya echaste en el carrito.",
-    copyList: "📋 Copiar lista", clearList: "🧹 Desmarcar todo",
-    favsTitle: "⭐ Tus menús favoritos", addTitle: "👩‍🍳 Agrega tu receta",
-    addHint: "Las recetas de la casa entran al combinador igual que las demás. Quedan guardadas en este iPad o navegador, en el idioma en que las escribas.",
-    fName: "Nombre de la receta", fNamePh: "Ej.: Pollo de la abuela",
-    fCategory: "Categoría", catEntrante: "Entrante", catPrincipal: "Plato principal", catPostre: "Postre",
-    fTime: "Tiempo (minutos)", fServings: "Porciones", fDifficulty: "Dificultad",
-    diffEasy: "Fácil", diffMedium: "Media", diffHard: "Avanzada", fTags: "Etiquetas",
-    fIngredients: "Ingredientes (uno por línea, con cantidad)",
-    fIngredientsPh: "2 tazas de arroz\n1 cucharadita de sal",
-    fSteps: "Pasos (uno por línea)", fStepsPh: "Lava el arroz.\nCocina a fuego bajo 18 minutos.",
-    fSave: "➕ Guardar mi receta",
-    plansTitle: "Planes", plansBadge: "propuesta", planFree: "Prueba gratis",
-    planFree1: "Combinador completo de 3 tarjetas", planFree2: "Catálogo inicial de recetas",
-    planFree3: "Plan semanal y lista de compras para Walmart", planSoon: "Próximamente",
-    planPrem1: "Colecciones nuevas cada mes", planPrem2: "Compra en un toque en tu supermercado",
-    planPrem3: "Sincronización entre dispositivos",
-    plansHint: "Esto es una propuesta de planes para validar la idea: hoy no se cobra nada ni se pide tarjeta.",
-    installTitle: "📲 Instalar en el iPad",
-    install1: "Abre esta página en Safari en el iPad.",
-    install2: "Toca Compartir (el cuadro con la flecha hacia arriba).",
-    install3: "Toca «Añadir a pantalla de inicio» y confirma. Queda como una app, con su icono, y funciona sin internet después de la primera carga.",
-    localNote: "Tus favoritos, tu lista y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.",
-    footer1: "Combina tu Menú — recetas originales hechas para cocinar en familia.",
-    footer2: "Nombre comercial de trabajo: debe validarse (marca y dominio) antes de vender el producto.",
+    titulo: "Combina tu Menú — ¿Qué cocinamos hoy?",
+    eyebrow: "🍽️ Almuerzo y cena sin pensar",
+    heroSub: "Un solo plato principal, simple y fácil, para resolver el almuerzo o la cena. Pide una idea, planifica tu semana y compra todo en un solo lugar.",
+    conteo: function (n) { return n + " platos principales simples para no pensar qué cocinar"; },
+    tabHoy: "☀️ Hoy", tabSemana: "📅 Mi semana", tabRecetas: "📖 Recetas", tabCompras: "🛒 Compras",
+    hoyTitle: "¿Qué cocinamos?",
+    almuerzo: "☀️ Almuerzo", cena: "🌙 Cena",
+    mealAlmuerzo: "Almuerzo", mealCena: "Cena", mealAmbos: "Almuerzo y cena",
+    filtersTitle: "¿Cómo lo quieres?", baseTitle: "¿Con qué lo hacemos?",
+    dameIdea: "🎲 Dame una idea", otraIdea: "🔀 Otra idea",
+    ideaPara: function (comida) { return "Idea para el " + comida; },
+    sinIdeas: "Con esos filtros no queda ningún plato. Quita un filtro y prueba de nuevo.",
+    ideasDisponibles: function (n) { return n + " platos posibles con esos filtros"; },
+    verReceta: "📖 Ver receta", cocinar: "👩‍🍳 Cocinar",
+    favorito: "⭐ Favorito", esFavorito: "⭐ En favoritos",
+    agregarSemana: "📅 Agregar a mi semana",
     deLaCasa: "De la casa", min: "min", porciones: "porciones",
-    verReceta: "📖 Ver receta", cocinar: "👩‍🍳 Cocinar", cambiar: "🔀 Cambiar",
-    bloquear: "🔓 Bloquear", bloqueado: "🔒 Bloqueado",
-    combos: function (n) { return "Con los filtros de ahora tienes " + n.toLocaleString("es") + " combinaciones posibles."; },
-    combosCero: "Con esos filtros alguna categoría se quedó sin recetas: quita un filtro.",
-    sinRecetas: function (cats) { return "Sin recetas para: " + cats + " con todos esos filtros. Esa tarjeta quedó como estaba; quita un filtro y prueba de nuevo."; },
-    sinRecetasCat: function (cat) { return "No hay " + cat + " con todos esos filtros. Quita un filtro y prueba de nuevo."; },
-    ojoFiltros: function (cats) { return "Ojo: con todos esos filtros no queda ninguna receta de " + cats + ". Quita un filtro."; },
-    listaVacia: "Inventa un menú y aquí aparece tu lista.",
-    favsVacio: "Todavía no guardaste ninguno. Cuando un menú te enamore, toca «⭐ Guardar favorito».",
-    recetaBorrada: "(receta borrada)", guardadoEl: "Guardado el ",
-    cargar: "Cargar", borrar: "Borrar",
-    favYa: "Ese menú ya está en tus favoritos ⭐", favGuardado: "Menú guardado en favoritos ⭐",
-    ingredientes: "Ingredientes", preparacion: "Preparación",
-    cocinarPaso: "👩‍🍳 Cocinar paso a paso", modoCocina: "👩‍🍳 Modo cocina · ",
-    pasoDe: function (a, b) { return "Paso " + a + " de " + b; },
-    verIngredientes: "Ver ingredientes", anterior: "⬅️ Anterior", siguiente: "Siguiente ➡️",
-    listo: "🎉 ¡Listo, a comer!",
-    pantallaHint: "Mientras cocinas intentamos mantener la pantalla encendida. Si tu iPad no lo permite, toca la pantalla de vez en cuando.",
-    recetasCasa: "Recetas de la casa",
-    formFalta: "Escribe al menos un ingrediente y un paso, uno por línea.",
-    formOk: function (n) { return "¡Guardada! «" + n + "» ya puede salir en el combinador 🎉"; },
-    listaTitulo: "Lista de compras — Combina tu Menú",
-    listaCopiada: "Lista copiada 📋 Pégala donde quieras.",
-    listaNoCopiada: "No se pudo copiar automáticamente en este navegador.",
-    favSinReceta: "Ese favorito usa una receta que ya no está en este dispositivo.",
-    cerrar: "Cerrar",
-    reemplazar: "🔁 Reemplazar", noTengoBtn: "🚫 No tengo esto",
-    volverOriginal: "↩️ Volver al original", mismaCantidadQue: "misma cantidad que",
-    eligeReemplazo: "Elige un reemplazo", opcionesPara: "Opciones para",
-    usarEste: "Usar este", volver: "⬅️ Volver",
-    notaSustitucion: "Al elegir, la receta, el modo cocina y la lista de compras se actualizan. Puedes revertirlo cuando quieras.",
-    noTengoTitle: "🚫 No tengo esto",
-    noTengoHint: "Escribe el ingrediente que te falta y te proponemos reemplazos simples o recetas que no lo usan.",
-    noTengoPh: "Ej.: leche, pollo, queso…", buscar: "Buscar opciones",
-    sustitucionesPara: "Reemplazos simples para", recetasSin: "Recetas que no lo usan",
-    usarEnMenu: "Usar en el menú", escribeIngrediente: "Escribe un ingrediente primero.",
-    sinOpciones: "No tenemos reemplazo registrado para eso, pero mira las recetas que no lo usan.",
-    ningunaSin: "Todas las recetas del catálogo lo usan de alguna forma. Prueba con un reemplazo.",
-    introFrase: "¿Qué cocinamos hoy?", introSaltar: "Toca para saltar",
-    sendToWeek: "📅 Enviar a mi semana",
+    favGuardado: "Plato guardado en favoritos ⭐", favQuitado: "Plato quitado de favoritos",
     weekTitle: "📅 Mi semana",
-    weekHint: "Planifica la comida de lunes a domingo. El plato principal es el que cuenta para completar el día; el entrante y el postre son opcionales. Cuando los 7 días estén cargados, te armamos una sola lista de compras para un solo lugar, tipo Walmart.",
+    weekHint: "Planifica almuerzo y cena de lunes a domingo: 14 comidas resueltas. Cuando esté todo cargado, tu lista de compras sale en la pestaña Compras, para un solo lugar tipo Walmart.",
     weekPrev: "⬅️ Semana anterior", weekNext: "Semana siguiente ➡️", weekToday: "Esta semana",
     weekServings: "Porciones por comida",
-    completeWeek: "✨ Completar mi semana", genWeekList: "🛒 Generar lista de compras",
-    clearWeek: "🧹 Limpiar semana",
+    completeWeek: "✨ Completar mi semana", goShopping: "🛒 Ver lista de compras",
+    clearWeek: "🧹 Limpiar semana", goWeek: "📅 Ir a Mi semana",
     weekLocalNote: "Tu plan, las porciones y los marcados se guardan en este iPad o navegador, semana por semana. Por ahora no se sincronizan entre dispositivos.",
-    weekProgress: function (a, b) { return a + " de " + b + " días cargados"; },
-    weekComplete: "🎉 Semana completa: ya puedes generar tu lista de compras.",
-    dayEmpty: "Sin planificar todavía", dayLoaded: "✅ Día cargado", dayMissing: "Falta el plato principal",
-    optional: "opcional", requiredMain: "obligatorio para completar el día",
+    weekProgress: function (a, b) { return a + " de " + b + " comidas cargadas"; },
+    weekComplete: "🎉 Semana completa: almuerzo y cena resueltos. Tu lista está en Compras.",
+    dayEmpty: "Sin planificar todavía",
     inventDay: "🎲 Inventar", chooseRecipe: "📋 Elegir", removeDish: "✕ Quitar",
-    lockDay: "🔓 Bloquear día", dayLocked: "🔒 Día bloqueado",
+    lockSlot: "🔓 Bloquear", slotLocked: "🔒 Bloqueado",
     chooseFor: "Elige para", fromFavorites: "De tus favoritos", fromHome: "Recetas de la casa",
-    fromCatalog: "Del catálogo", noFavsDish: "Todavía no tienes favoritos con este tipo de plato.",
-    sendToWeekTitle: "Enviar este menú a…", sendToWeekHint: "Elige el día y el menú completo del combinador (entrante, principal y postre) queda cargado ahí.",
-    menuSent: function (dia) { return "Menú enviado al " + dia + " 📅"; },
-    weekFilled: "Semana completada sin repetir plato principal ✨",
+    fromCatalog: "Del catálogo", noFavsDish: "Todavía no tienes platos favoritos. Marca ⭐ en los que te gusten.",
+    buscarEnListaPh: "Buscar plato…",
+    addToWeekTitle: "Agregar a mi semana",
+    addToWeekHint: "Elige el día y si va de almuerzo o de cena.",
+    dishSent: function (dia, comida) { return "Plato agregado al " + comida + " del " + dia + " 📅"; },
+    weekFilled: "Semana completada sin repetir platos ✨",
     weekAlreadyFull: "Tu semana ya está completa 🎉",
     confirmClearWeek: "¿Limpiar toda esta semana? Se borra el plan, los marcados y los «ya lo tengo» de esta semana.",
     weekCleared: "Semana limpiada. A planificar de nuevo 📅",
+    shoppingTitle: "🛒 Compras de la semana",
     weekListTitle: "🛒 Lista de la semana — un solo lugar (Walmart)",
-    weekListPartial: function (n) { return "⚠️ Lista parcial: todavía faltan " + n + " día(s) por planificar, así que esta lista no está completa."; },
+    weekListPartial: function (n) { return "⚠️ Lista parcial: todavía faltan " + n + " comida(s) por planificar en Mi semana, así que esta lista no está completa."; },
     weekListHint: "Todo sumado y sin duplicados, agrupado por departamentos en orden de recorrido. Marca lo que ya echaste en el carrito o lo que ya tienes en casa. Es una lista para comprar en un solo Walmart: no confirma precios ni disponibilidad en vivo.",
     haveAtHome: "🏠 Ya lo tengo", bought: "Comprado",
     walmartSearch: "Buscar en Walmart", searchTerm: "Buscar en Walmart:",
     copyWeekList: "📋 Copiar lista", shareWeekList: "📤 Compartir", printWeekList: "🖨️ Imprimir",
     weekListCopied: "Lista de la semana copiada 📋",
-    weekListEmpty: "Planifica al menos un día y aquí aparece la lista de la semana.",
+    weekListEmpty: "Planifica al menos una comida en Mi semana y aquí aparece tu lista.",
     servingsFor: function (n) { return "Cantidades calculadas para " + n + " porciones por comida."; },
     unscaledNote: "Los renglones marcados con «revisar» no traen cantidad exacta en la receta (al gusto, para servir o según la caja), así que no se pudieron escalar con precisión: revísalos en casa antes de comprar.",
     reviewQty: "revisar cantidad", toTaste: "al gusto / para servir",
@@ -131,111 +112,113 @@ const I18N = {
     deptDairy: "🧀 Lácteos y huevos", deptBakery: "🍞 Panadería",
     deptPantry: "🥫 Despensa", deptFrozen: "🧊 Congelados", deptOther: "🧺 Otros",
     weekOf: "Semana del", people: "personas",
-    listHeader: function (rango, n) { return "Lista de compras de la semana (" + rango + ") — " + n + " porciones por comida — un solo lugar: Walmart"; }
+    listHeader: function (rango, n) { return "Lista de compras de la semana (" + rango + ") — " + n + " porciones por comida — un solo lugar: Walmart"; },
+    recetasTitle: "📖 Recetas de plato principal",
+    recetasHint: "Todas simples y fáciles, para almuerzo o cena. Busca, filtra y toca una para verla, cocinarla o mandarla a tu semana.",
+    buscarPh: "Buscar: pollo, pasta, empanada…",
+    recetasConteo: function (n, total) { return "Mostrando " + n + " de " + total + " platos principales"; },
+    sinResultados: "Ningún plato coincide con esa búsqueda y esos filtros. Quita un filtro o prueba otra palabra.",
+    soloFavoritos: "⭐ Favoritos", soloCasa: "👩‍🍳 De la casa",
+    todasBases: "🍽️ Todo",
+    noTengoTitle: "🚫 No tengo esto",
+    noTengoHint: "Escribe el ingrediente que te falta y te proponemos reemplazos simples o platos que no lo usan.",
+    noTengoPh: "Ej.: leche, pollo, queso…", buscar: "Buscar opciones",
+    sustitucionesPara: "Reemplazos simples para", recetasSin: "Platos que no lo usan",
+    usarEnHoy: "Usar como idea de hoy", escribeIngrediente: "Escribe un ingrediente primero.",
+    sinOpciones: "No tenemos reemplazo registrado para eso, pero mira los platos que no lo usan.",
+    ningunaSin: "Todos los platos del catálogo lo usan de alguna forma. Prueba con un reemplazo.",
+    addTitle: "👩‍🍳 Agrega tu receta",
+    addHint: "Las recetas de la casa entran como plato principal igual que las demás. Quedan guardadas en este iPad o navegador, en el idioma en que las escribas.",
+    fName: "Nombre de la receta", fNamePh: "Ej.: Pollo de la abuela",
+    fMeal: "¿Para cuándo?", fBase: "Base del plato",
+    fTime: "Tiempo (minutos)", fServings: "Porciones", fDifficulty: "Dificultad",
+    diffEasy: "Fácil", diffMedium: "Media", diffHard: "Avanzada", fTags: "Etiquetas",
+    fIngredients: "Ingredientes (uno por línea, con cantidad)",
+    fIngredientsPh: "2 tazas de arroz\n1 cucharadita de sal",
+    fSteps: "Pasos (uno por línea)", fStepsPh: "Lava el arroz.\nCocina a fuego bajo 18 minutos.",
+    fSave: "➕ Guardar mi receta",
+    recetasCasa: "Recetas de la casa", borrar: "Borrar",
+    formFalta: "Escribe al menos un ingrediente y un paso, uno por línea.",
+    formOk: function (n) { return "¡Guardada! «" + n + "» ya puede salir como idea 🎉"; },
+    ingredientes: "Ingredientes", preparacion: "Preparación",
+    cocinarPaso: "👩‍🍳 Cocinar paso a paso", modoCocina: "👩‍🍳 Modo cocina · ",
+    pasoDe: function (a, b) { return "Paso " + a + " de " + b; },
+    verIngredientes: "Ver ingredientes", anterior: "⬅️ Anterior", siguiente: "Siguiente ➡️",
+    listo: "🎉 ¡Listo, a comer!",
+    pantallaHint: "Mientras cocinas intentamos mantener la pantalla encendida. Si tu iPad no lo permite, toca la pantalla de vez en cuando.",
+    listaNoCopiada: "No se pudo copiar automáticamente en este navegador.",
+    cerrar: "Cerrar",
+    reemplazar: "🔁 Reemplazar", noTengoBtn: "🚫 No tengo esto",
+    volverOriginal: "↩️ Volver al original", mismaCantidadQue: "misma cantidad que",
+    opcionesPara: "Opciones para", usarEste: "Usar este", volver: "⬅️ Volver",
+    notaSustitucion: "Al elegir, la receta, el modo cocina y la lista de compras se actualizan. Puedes revertirlo cuando quieras.",
+    introFrase: "¿Qué cocinamos hoy?", introSaltar: "Toca para saltar",
+    introAlmuerzo: "Almuerzo", introCena: "Cena", introSinPensar: "Sin pensar",
+    plansTitle: "Planes", plansBadge: "propuesta", planFree: "Prueba gratis",
+    planFree1: "Ideas de almuerzo y cena sin pensar",
+    planFree2: "Catálogo grande de platos principales simples",
+    planFree3: "Plan semanal y lista de compras para Walmart", planSoon: "Próximamente",
+    planPrem1: "Colecciones nuevas cada mes", planPrem2: "Compra en un toque en tu supermercado",
+    planPrem3: "Sincronización entre dispositivos",
+    plansHint: "Esto es una propuesta de planes para validar la idea: hoy no se cobra nada ni se pide tarjeta.",
+    installTitle: "📲 Instalar en el iPad",
+    install1: "Abre esta página en Safari en el iPad.",
+    install2: "Toca Compartir (el cuadro con la flecha hacia arriba).",
+    install3: "Toca «Añadir a pantalla de inicio» y confirma. Queda como una app, con su icono, y funciona sin internet después de la primera carga.",
+    localNote: "Tus favoritos, tu semana y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.",
+    footer1: "Combina tu Menú — recetas originales hechas para cocinar en familia.",
+    footer2: "Nombre comercial de trabajo: debe validarse (marca y dominio) antes de vender el producto."
   },
   en: {
-    titulo: "Combina tu Menú — Invent today's menu",
-    eyebrow: "🍽️ Your menu book, now digital",
-    heroSub: "Starter + main course + dessert. Spin the cards, lock what you like and cook step by step, without fighting the everyday question: what's for dinner?",
-    invent: "🎲 Invent a menu", installBtn: "📲 Install on iPad",
-    filtersTitle: "How do you want it today?",
-    filtersHint: "Tap one or more filters. If a category runs out of recipes with that mix, we'll tell you and leave your card as is.",
-    saveFav: "⭐ Save favorite", shoppingList: "🛒 Shopping list",
-    listHint: "Built from the three dishes in your menu. Check off what you already have or already put in the cart.",
-    copyList: "📋 Copy list", clearList: "🧹 Uncheck all",
-    favsTitle: "⭐ Your favorite menus", addTitle: "👩‍🍳 Add your recipe",
-    addHint: "Family recipes join the mixer just like the rest. They are saved on this iPad or browser, in the language you write them in.",
-    fName: "Recipe name", fNamePh: "E.g.: Grandma's chicken",
-    fCategory: "Category", catEntrante: "Starter", catPrincipal: "Main course", catPostre: "Dessert",
-    fTime: "Time (minutes)", fServings: "Servings", fDifficulty: "Difficulty",
-    diffEasy: "Easy", diffMedium: "Medium", diffHard: "Advanced", fTags: "Tags",
-    fIngredients: "Ingredients (one per line, with amounts)",
-    fIngredientsPh: "2 cups rice\n1 tsp salt",
-    fSteps: "Steps (one per line)", fStepsPh: "Rinse the rice.\nCook on low for 18 minutes.",
-    fSave: "➕ Save my recipe",
-    plansTitle: "Plans", plansBadge: "proposal", planFree: "Free trial",
-    planFree1: "Full 3-card menu mixer", planFree2: "Starter recipe catalog",
-    planFree3: "Weekly plan and Walmart shopping list", planSoon: "Coming soon",
-    planPrem1: "New collections every month", planPrem2: "One-tap grocery ordering",
-    planPrem3: "Sync across devices",
-    plansHint: "This is a proposed plan structure to validate the idea: nothing is charged today and no card is requested.",
-    installTitle: "📲 Install on iPad",
-    install1: "Open this page in Safari on the iPad.",
-    install2: "Tap Share (the box with the arrow pointing up).",
-    install3: "Tap “Add to Home Screen” and confirm. It becomes an app with its own icon, and it works offline after the first load.",
-    localNote: "Your favorites, list and own recipes are saved in this iPad or browser (localStorage). For now they do not sync across devices: what you save on the iPad won't appear on your phone by itself.",
-    footer1: "Combina tu Menú — original recipes made for cooking as a family.",
-    footer2: "Working trade name: it must be validated (trademark and domain) before selling the product.",
+    titulo: "Combina tu Menú — What's for lunch or dinner?",
+    eyebrow: "🍽️ Lunch and dinner, no thinking",
+    heroSub: "One simple, easy main dish to solve lunch or dinner. Ask for an idea, plan your week and buy everything in one place.",
+    conteo: function (n) { return n + " simple main dishes so you never have to think about what to cook"; },
+    tabHoy: "☀️ Today", tabSemana: "📅 My Week", tabRecetas: "📖 Recipes", tabCompras: "🛒 Shopping",
+    hoyTitle: "What are we cooking?",
+    almuerzo: "☀️ Lunch", cena: "🌙 Dinner",
+    mealAlmuerzo: "Lunch", mealCena: "Dinner", mealAmbos: "Lunch and dinner",
+    filtersTitle: "How do you want it?", baseTitle: "What should we make it with?",
+    dameIdea: "🎲 Give me an idea", otraIdea: "🔀 Another idea",
+    ideaPara: function (comida) { return "Idea for " + comida; },
+    sinIdeas: "No dishes match those filters. Remove a filter and try again.",
+    ideasDisponibles: function (n) { return n + " possible dishes with those filters"; },
+    verReceta: "📖 View recipe", cocinar: "👩‍🍳 Cook",
+    favorito: "⭐ Favorite", esFavorito: "⭐ In favorites",
+    agregarSemana: "📅 Add to my week",
     deLaCasa: "Family recipe", min: "min", porciones: "servings",
-    verReceta: "📖 View recipe", cocinar: "👩‍🍳 Cook", cambiar: "🔀 Change",
-    bloquear: "🔓 Lock", bloqueado: "🔒 Locked",
-    combos: function (n) { return "With the current filters you have " + n.toLocaleString("en-US") + " possible combinations."; },
-    combosCero: "With those filters, one category ran out of recipes: remove a filter.",
-    sinRecetas: function (cats) { return "No recipes for: " + cats + " with all those filters. That card stayed as it was; remove a filter and try again."; },
-    sinRecetasCat: function (cat) { return "There are no " + cat + " recipes with all those filters. Remove a filter and try again."; },
-    ojoFiltros: function (cats) { return "Heads up: with all those filters there are no recipes left for " + cats + ". Remove a filter."; },
-    listaVacia: "Invent a menu and your list will show up here.",
-    favsVacio: "You haven't saved any yet. When a menu wins you over, tap “⭐ Save favorite”.",
-    recetaBorrada: "(deleted recipe)", guardadoEl: "Saved on ",
-    cargar: "Load", borrar: "Delete",
-    favYa: "That menu is already in your favorites ⭐", favGuardado: "Menu saved to favorites ⭐",
-    ingredientes: "Ingredients", preparacion: "Directions",
-    cocinarPaso: "👩‍🍳 Cook step by step", modoCocina: "👩‍🍳 Cooking mode · ",
-    pasoDe: function (a, b) { return "Step " + a + " of " + b; },
-    verIngredientes: "View ingredients", anterior: "⬅️ Back", siguiente: "Next ➡️",
-    listo: "🎉 Done — let's eat!",
-    pantallaHint: "While you cook, we try to keep the screen awake. If your iPad doesn't allow it, tap the screen now and then.",
-    recetasCasa: "Family recipes",
-    formFalta: "Write at least one ingredient and one step, one per line.",
-    formOk: function (n) { return "Saved! “" + n + "” can now show up in the mixer 🎉"; },
-    listaTitulo: "Shopping list — Combina tu Menú",
-    listaCopiada: "List copied 📋 Paste it wherever you like.",
-    listaNoCopiada: "Couldn't copy automatically in this browser.",
-    favSinReceta: "That favorite uses a recipe that is no longer on this device.",
-    cerrar: "Close",
-    reemplazar: "🔁 Replace", noTengoBtn: "🚫 I don't have this",
-    volverOriginal: "↩️ Back to original", mismaCantidadQue: "same amount as",
-    eligeReemplazo: "Choose a replacement", opcionesPara: "Options for",
-    usarEste: "Use this one", volver: "⬅️ Back",
-    notaSustitucion: "When you choose, the recipe, cooking mode and shopping list update. You can undo it anytime.",
-    noTengoTitle: "🚫 I don't have this",
-    noTengoHint: "Type the ingredient you're missing and we'll suggest simple replacements or recipes that don't use it.",
-    noTengoPh: "E.g.: milk, chicken, cheese…", buscar: "Find options",
-    sustitucionesPara: "Simple replacements for", recetasSin: "Recipes that don't use it",
-    usarEnMenu: "Use in my menu", escribeIngrediente: "Type an ingredient first.",
-    sinOpciones: "We don't have a registered replacement for that, but check the recipes that don't use it.",
-    ningunaSin: "Every recipe in the catalog uses it somehow. Try a replacement.",
-    introFrase: "What's for dinner?", introSaltar: "Tap to skip",
-    sendToWeek: "📅 Send to my week",
+    favGuardado: "Dish saved to favorites ⭐", favQuitado: "Dish removed from favorites",
     weekTitle: "📅 My Week",
-    weekHint: "Plan meals Monday through Sunday. The main course is what counts to complete a day; starter and dessert are optional. Once all 7 days are loaded, we build one shopping list for a single store, like Walmart.",
+    weekHint: "Plan lunch and dinner Monday through Sunday: 14 meals solved. Once everything is loaded, your shopping list shows up in the Shopping tab, for a single store like Walmart.",
     weekPrev: "⬅️ Previous week", weekNext: "Next week ➡️", weekToday: "This week",
     weekServings: "Servings per meal",
-    completeWeek: "✨ Complete my week", genWeekList: "🛒 Generate shopping list",
-    clearWeek: "🧹 Clear week",
+    completeWeek: "✨ Complete my week", goShopping: "🛒 See shopping list",
+    clearWeek: "🧹 Clear week", goWeek: "📅 Go to My Week",
     weekLocalNote: "Your plan, servings and checkmarks are saved in this iPad or browser, week by week. For now they do not sync across devices.",
-    weekProgress: function (a, b) { return a + " of " + b + " days loaded"; },
-    weekComplete: "🎉 Week complete: you can generate your shopping list now.",
-    dayEmpty: "Not planned yet", dayLoaded: "✅ Day loaded", dayMissing: "Main course missing",
-    optional: "optional", requiredMain: "required to complete the day",
+    weekProgress: function (a, b) { return a + " of " + b + " meals loaded"; },
+    weekComplete: "🎉 Week complete: lunch and dinner solved. Your list is in Shopping.",
+    dayEmpty: "Not planned yet",
     inventDay: "🎲 Invent", chooseRecipe: "📋 Choose", removeDish: "✕ Remove",
-    lockDay: "🔓 Lock day", dayLocked: "🔒 Day locked",
+    lockSlot: "🔓 Lock", slotLocked: "🔒 Locked",
     chooseFor: "Choose for", fromFavorites: "From your favorites", fromHome: "Family recipes",
-    fromCatalog: "From the catalog", noFavsDish: "You don't have favorites with this kind of dish yet.",
-    sendToWeekTitle: "Send this menu to…", sendToWeekHint: "Pick a day and the full mixer menu (starter, main course and dessert) will be loaded there.",
-    menuSent: function (dia) { return "Menu sent to " + dia + " 📅"; },
-    weekFilled: "Week completed with no repeated main course ✨",
+    fromCatalog: "From the catalog", noFavsDish: "You don't have favorite dishes yet. Tap ⭐ on the ones you like.",
+    buscarEnListaPh: "Search dishes…",
+    addToWeekTitle: "Add to my week",
+    addToWeekHint: "Pick the day and whether it's for lunch or dinner.",
+    dishSent: function (dia, comida) { return "Dish added to " + comida + " on " + dia + " 📅"; },
+    weekFilled: "Week completed with no repeated dishes ✨",
     weekAlreadyFull: "Your week is already complete 🎉",
     confirmClearWeek: "Clear this whole week? The plan, checkmarks and “already have it” marks for this week will be deleted.",
     weekCleared: "Week cleared. Time to plan again 📅",
+    shoppingTitle: "🛒 Weekly shopping",
     weekListTitle: "🛒 Weekly list — one store (Walmart)",
-    weekListPartial: function (n) { return "⚠️ Partial list: " + n + " day(s) are still unplanned, so this list is not complete."; },
+    weekListPartial: function (n) { return "⚠️ Partial list: " + n + " meal(s) are still unplanned in My Week, so this list is not complete."; },
     weekListHint: "Everything added up with no duplicates, grouped by department in store-walk order. Check off what is already in the cart or what you already have at home. This is a list for shopping at a single Walmart: it does not confirm live prices or availability.",
     haveAtHome: "🏠 Already have it", bought: "Bought",
     walmartSearch: "Search at Walmart", searchTerm: "Walmart search:",
     copyWeekList: "📋 Copy list", shareWeekList: "📤 Share", printWeekList: "🖨️ Print",
     weekListCopied: "Weekly list copied 📋",
-    weekListEmpty: "Plan at least one day and the weekly list will show up here.",
+    weekListEmpty: "Plan at least one meal in My Week and your list will show up here.",
     servingsFor: function (n) { return "Amounts calculated for " + n + " servings per meal."; },
     unscaledNote: "Items marked “check” don't have an exact amount in the recipe (to taste, for serving, or per the box), so they couldn't be scaled precisely: check them at home before shopping.",
     reviewQty: "check amount", toTaste: "to taste / for serving",
@@ -244,7 +227,62 @@ const I18N = {
     deptDairy: "🧀 Dairy & eggs", deptBakery: "🍞 Bakery",
     deptPantry: "🥫 Pantry", deptFrozen: "🧊 Frozen", deptOther: "🧺 Other",
     weekOf: "Week of", people: "people",
-    listHeader: function (rango, n) { return "Weekly shopping list (" + rango + ") — " + n + " servings per meal — one store: Walmart"; }
+    listHeader: function (rango, n) { return "Weekly shopping list (" + rango + ") — " + n + " servings per meal — one store: Walmart"; },
+    recetasTitle: "📖 Main dish recipes",
+    recetasHint: "All simple and easy, for lunch or dinner. Search, filter and tap one to view it, cook it or send it to your week.",
+    buscarPh: "Search: chicken, pasta, empanada…",
+    recetasConteo: function (n, total) { return "Showing " + n + " of " + total + " main dishes"; },
+    sinResultados: "No dish matches that search and those filters. Remove a filter or try another word.",
+    soloFavoritos: "⭐ Favorites", soloCasa: "👩‍🍳 Family recipes",
+    todasBases: "🍽️ Everything",
+    noTengoTitle: "🚫 I don't have this",
+    noTengoHint: "Type the ingredient you're missing and we'll suggest simple replacements or dishes that don't use it.",
+    noTengoPh: "E.g.: milk, chicken, cheese…", buscar: "Find options",
+    sustitucionesPara: "Simple replacements for", recetasSin: "Dishes that don't use it",
+    usarEnHoy: "Use as today's idea", escribeIngrediente: "Type an ingredient first.",
+    sinOpciones: "We don't have a registered replacement for that, but check the dishes that don't use it.",
+    ningunaSin: "Every dish in the catalog uses it somehow. Try a replacement.",
+    addTitle: "👩‍🍳 Add your recipe",
+    addHint: "Family recipes join as main dishes just like the rest. They are saved on this iPad or browser, in the language you write them in.",
+    fName: "Recipe name", fNamePh: "E.g.: Grandma's chicken",
+    fMeal: "For when?", fBase: "Dish base",
+    fTime: "Time (minutes)", fServings: "Servings", fDifficulty: "Difficulty",
+    diffEasy: "Easy", diffMedium: "Medium", diffHard: "Advanced", fTags: "Tags",
+    fIngredients: "Ingredients (one per line, with amounts)",
+    fIngredientsPh: "2 cups rice\n1 tsp salt",
+    fSteps: "Steps (one per line)", fStepsPh: "Rinse the rice.\nCook on low for 18 minutes.",
+    fSave: "➕ Save my recipe",
+    recetasCasa: "Family recipes", borrar: "Delete",
+    formFalta: "Write at least one ingredient and one step, one per line.",
+    formOk: function (n) { return "Saved! “" + n + "” can now show up as an idea 🎉"; },
+    ingredientes: "Ingredients", preparacion: "Directions",
+    cocinarPaso: "👩‍🍳 Cook step by step", modoCocina: "👩‍🍳 Cooking mode · ",
+    pasoDe: function (a, b) { return "Step " + a + " of " + b; },
+    verIngredientes: "View ingredients", anterior: "⬅️ Back", siguiente: "Next ➡️",
+    listo: "🎉 Done — let's eat!",
+    pantallaHint: "While you cook, we try to keep the screen awake. If your iPad doesn't allow it, tap the screen now and then.",
+    listaNoCopiada: "Couldn't copy automatically in this browser.",
+    cerrar: "Close",
+    reemplazar: "🔁 Replace", noTengoBtn: "🚫 I don't have this",
+    volverOriginal: "↩️ Back to original", mismaCantidadQue: "same amount as",
+    opcionesPara: "Options for", usarEste: "Use this one", volver: "⬅️ Back",
+    notaSustitucion: "When you choose, the recipe, cooking mode and shopping list update. You can undo it anytime.",
+    introFrase: "What's for lunch or dinner?", introSaltar: "Tap to skip",
+    introAlmuerzo: "Lunch", introCena: "Dinner", introSinPensar: "No thinking",
+    plansTitle: "Plans", plansBadge: "proposal", planFree: "Free trial",
+    planFree1: "Lunch and dinner ideas, no thinking",
+    planFree2: "Large catalog of simple main dishes",
+    planFree3: "Weekly plan and Walmart shopping list", planSoon: "Coming soon",
+    planPrem1: "New collections every month", planPrem2: "One-tap grocery ordering",
+    planPrem3: "Sync across devices",
+    plansHint: "This is a proposed plan structure to validate the idea: nothing is charged today and no card is requested.",
+    installTitle: "📲 Install on iPad",
+    install1: "Open this page in Safari on the iPad.",
+    install2: "Tap Share (the box with the arrow pointing up).",
+    install3: "Tap “Add to Home Screen” and confirm. It becomes an app with its own icon, and it works offline after the first load.",
+    localNote: "Your favorites, week and own recipes are saved in this iPad or browser (localStorage). For now they do not sync across devices: what you save on the iPad won't appear on your phone by itself.",
+    footer1: "Combina tu Menú — original recipes made for cooking as a family.",
+    footer2: "Working trade name: it must be validated (trademark and domain) before selling the product."
   }
 };
 
@@ -252,23 +290,101 @@ const ETIQUETAS_EN = {
   venezolano: "🇻🇪 Venezuelan", rapido: "⏱️ Quick (≤30 min)", saludable: "🥗 Healthy",
   economico: "💰 Budget-friendly", celebracion: "🎉 Celebration", ninos: "🧒 Kid-friendly"
 };
-const CATEGORIAS_EN = { entrante: "Starter", principal: "Main course", postre: "Dessert" };
 const DIFICULTAD_EN = { "Fácil": "Easy", "Media": "Medium", "Avanzada": "Advanced" };
+const BASES = {
+  pollo: { es: "🍗 Pollo", en: "🍗 Chicken" },
+  carne: { es: "🥩 Carne", en: "🥩 Beef" },
+  cerdo: { es: "🐖 Cerdo", en: "🐖 Pork" },
+  pasta: { es: "🍝 Pasta", en: "🍝 Pasta" },
+  arroz: { es: "🍚 Arroz", en: "🍚 Rice" },
+  huevos: { es: "🥚 Huevos", en: "🥚 Eggs" },
+  atun: { es: "🐟 Atún/pescado", en: "🐟 Tuna/fish" },
+  otro: { es: "🧀 Otros", en: "🧀 Other" }
+};
 
 function t(clave) { return I18N[idioma][clave]; }
-function nombreCategoria(cat) { return idioma === "en" ? CATEGORIAS_EN[cat] : CATEGORIAS[cat].nombre; }
 function etiquetaTexto(clave) { return idioma === "en" ? (ETIQUETAS_EN[clave] || clave) : (ETIQUETAS[clave] || clave); }
+function baseTexto(clave) { return BASES[clave] ? BASES[clave][idioma] : clave; }
 function dificultadTexto(d) { return idioma === "en" ? (DIFICULTAD_EN[d] || d) : d; }
+function comidaTexto(comida) {
+  return comida === "almuerzo" ? t("mealAlmuerzo") : comida === "cena" ? t("mealCena") : t("mealAmbos");
+}
 function traduccion(r) { return (idioma === "en" && typeof RECETAS_EN !== "undefined") ? RECETAS_EN[r.id] : null; }
 function nombreReceta(r) { const tr = traduccion(r); return tr ? tr[0] : r.nombre; }
 function ingredientesReceta(r) { const tr = traduccion(r); return tr ? tr[1] : r.ingredientes; }
 function pasosReceta(r) { const tr = traduccion(r); return tr ? tr[2] : r.pasos; }
-
-
-/* ---------- Sustituciones de ingredientes ---------- */
 function normalizarTexto(txt) {
   return String(txt).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
+
+/* ---------- Estado (localStorage, compatible con v4) ---------- */
+let recetasPropias = leer("ctm_recetas_propias", []);
+let favoritos = leer("ctm_favoritos", []); // v4: menús {entrante,principal,postre}; v5 suma platos {principal,tipo:"plato"}
+let reemplazos = leer("ctm_reemplazos", {});
+let planesSemana = leer("ctm_semanas", {});
+let semanaOffset = 0;
+let tabActiva = "hoy";
+let comidaHoy = leer("ctm_comida_hoy", "cena");
+if (comidaHoy !== "almuerzo" && comidaHoy !== "cena") comidaHoy = "cena";
+let ideaActual = leer("ctm_idea_hoy", { almuerzo: null, cena: null });
+let historialHoy = leer("ctm_historial_hoy", { almuerzo: [], cena: [] });
+let filtrosHoy = new Set();
+let baseHoy = "todas";
+let filtrosRecetas = new Set();
+let baseRecetas = "todas";
+let soloFavoritos = false;
+let soloCasa = false;
+let busquedaRecetas = "";
+let ultimaBusquedaNoTengo = "";
+
+function principales() {
+  return RECETAS.filter(function (r) { return r.categoria === "principal"; })
+    .concat(recetasPropias.filter(function (r) { return !r.categoria || r.categoria === "principal"; }));
+}
+function recetaPorId(id) {
+  return principales().find(function (r) { return r.id === id; }) ||
+    RECETAS.concat(recetasPropias).find(function (r) { return r.id === id; }) || null;
+}
+function comidaDe(r) { return r.comida || "ambos"; }
+function baseDe(r) { return r.base || "otro"; }
+function sirvePara(r, comida) { return comidaDe(r) === "ambos" || comidaDe(r) === comida; }
+function cumpleEtiquetas(r, filtros) {
+  for (const f of filtros) if (!r.etiquetas.includes(f)) return false;
+  return true;
+}
+function poolPrincipal(comida, filtros, base) {
+  return principales().filter(function (r) {
+    return sirvePara(r, comida) && cumpleEtiquetas(r, filtros) &&
+      (base === "todas" || baseDe(r) === base);
+  });
+}
+function idsFavoritos() {
+  const ids = [];
+  favoritos.forEach(function (f) {
+    if (f && f.principal && !ids.includes(f.principal)) ids.push(f.principal);
+  });
+  return ids;
+}
+function esFavorito(id) { return idsFavoritos().includes(id); }
+function alternarFavorito(id, btn) {
+  const yaPlato = favoritos.some(function (f) { return f && f.tipo === "plato" && f.principal === id; });
+  if (yaPlato) {
+    favoritos = favoritos.filter(function (f) { return !(f && f.tipo === "plato" && f.principal === id); });
+    guardar("ctm_favoritos", favoritos);
+    mostrarToast(t("favQuitado"));
+  } else if (!esFavorito(id)) {
+    favoritos.push({ principal: id, tipo: "plato", fecha: new Date().toISOString() });
+    guardar("ctm_favoritos", favoritos);
+    mostrarToast(t("favGuardado"));
+  } else {
+    mostrarToast(t("favGuardado"));
+  }
+  if (btn) animar(btn, "corazon-pop", 560);
+  pintarIdea(false);
+  pintarRecetas();
+}
+
+/* ---------- Sustituciones de ingredientes ---------- */
 function sustitucionParaTexto(texto) {
   if (typeof SUSTITUCIONES === "undefined") return null;
   const norm = normalizarTexto(texto);
@@ -282,10 +398,9 @@ function sustitucionParaTexto(texto) {
   });
   return mejor;
 }
-function claveReemplazo(r, idx) { return r.id + "|" + idx; }
 function ingredienteMostrado(r, idx) {
   const original = ingredientesReceta(r)[idx];
-  const rep = reemplazos[claveReemplazo(r, idx)];
+  const rep = reemplazos[r.id + "|" + idx];
   if (!rep) return original;
   const entrada = SUSTITUCIONES.find(function (e) { return e[0] === rep.sustitucion; });
   if (!entrada || !entrada[4][rep.opcion]) return original;
@@ -293,10 +408,7 @@ function ingredienteMostrado(r, idx) {
   const nombre = idioma === "en" ? opcion[1] : opcion[0];
   return nombre + " (" + t("mismaCantidadQue") + ": " + original + ")";
 }
-function ingredientesMostrados(r) {
-  return ingredientesReceta(r).map(function (_, idx) { return ingredienteMostrado(r, idx); });
-}
-function ingredienteItemHTML(r, cat, idx, volverA) {
+function ingredienteItemHTML(r, idx, volverA) {
   const original = ingredientesReceta(r)[idx];
   const mostrado = ingredienteMostrado(r, idx);
   const reemplazado = mostrado !== original;
@@ -304,21 +416,25 @@ function ingredienteItemHTML(r, cat, idx, volverA) {
   let acciones = "";
   if (entrada) {
     acciones = '<span class="ingrediente-acciones">' +
-      '<button class="btn btn-mini" type="button" data-sustituir="' + idx + '" data-cat="' + cat + '" data-volver="' + volverA + '">' + t("reemplazar") + "</button>" +
-      '<button class="btn btn-mini" type="button" data-sustituir="' + idx + '" data-cat="' + cat + '" data-volver="' + volverA + '">' + t("noTengoBtn") + "</button>" +
-      (reemplazado ? '<button class="btn btn-mini" type="button" data-revertir="' + idx + '" data-cat="' + cat + '" data-volver="' + volverA + '">' + t("volverOriginal") + "</button>" : "") +
+      '<button class="btn btn-mini" type="button" data-sustituir="' + idx + '" data-receta="' + r.id + '" data-volver="' + volverA + '">' + t("reemplazar") + "</button>" +
+      '<button class="btn btn-mini" type="button" data-sustituir="' + idx + '" data-receta="' + r.id + '" data-volver="' + volverA + '">' + t("noTengoBtn") + "</button>" +
+      (reemplazado ? '<button class="btn btn-mini" type="button" data-revertir="' + idx + '" data-receta="' + r.id + '" data-volver="' + volverA + '">' + t("volverOriginal") + "</button>" : "") +
       "</span>";
   }
   return '<li class="ingrediente-item' + (reemplazado ? " reemplazado" : "") + '"><span>' +
     (reemplazado ? "🔁 " : "") + escapar(mostrado) + "</span>" + acciones + "</li>";
 }
-function listaIngredientesHTML(r, cat, volverA) {
+function listaIngredientesHTML(r, volverA) {
   return ingredientesReceta(r).map(function (_, idx) {
-    return ingredienteItemHTML(r, cat, idx, volverA);
+    return ingredienteItemHTML(r, idx, volverA);
   }).join("");
 }
-function verSustituciones(cat, idx, volverA) {
-  const r = recetaPorId(actual[cat]);
+function resaltarIngrediente(idx) {
+  const items = document.querySelectorAll("#overlay-contenido .ingrediente-item");
+  if (items[idx]) animar(items[idx], "resaltado", 1650);
+}
+function verSustituciones(recetaId, idx, volverA) {
+  const r = recetaPorId(recetaId);
   if (!r) return;
   const original = ingredientesReceta(r)[idx];
   const entrada = sustitucionParaTexto(original);
@@ -330,32 +446,285 @@ function verSustituciones(cat, idx, volverA) {
       '<p class="hint">' + escapar(nota) + "</p>" +
       '<p class="hint">' + t("mismaCantidadQue") + ": " + escapar(original) + "</p>" +
       '<button class="btn btn-primary" type="button" data-opcion="' + i + '" data-sustitucion="' + entrada[0] +
-      '" data-idx="' + idx + '" data-cat="' + cat + '" data-volver="' + volverA + '">' + t("usarEste") + "</button></div>";
+      '" data-idx="' + idx + '" data-receta="' + r.id + '" data-volver="' + volverA + '">' + t("usarEste") + "</button></div>";
   }).join("");
   abrirOverlay(
     "<p class='tarjeta-cat'>" + t("opcionesPara") + "</p>" +
     "<h2 id='overlay-titulo'>" + escapar(original) + "</h2>" +
     "<p class='hint'>" + t("notaSustitucion") + "</p>" + opciones +
-    "<button class='btn btn-big' type='button' data-volver-receta='" + volverA + "' data-cat='" + cat + "'>" + t("volver") + "</button>"
+    "<button class='btn btn-big' type='button' data-volver-receta='" + volverA + "' data-receta='" + r.id + "'>" + t("volver") + "</button>"
   );
 }
-function aplicarReemplazo(cat, idx, sustitucionId, opcionIdx, volverA) {
-  const r = recetaPorId(actual[cat]);
-  if (!r) return;
-  reemplazos[claveReemplazo(r, idx)] = { sustitucion: sustitucionId, opcion: opcionIdx };
+function aplicarReemplazo(recetaId, idx, sustitucionId, opcionIdx, volverA) {
+  reemplazos[recetaId + "|" + idx] = { sustitucion: sustitucionId, opcion: opcionIdx };
   guardar("ctm_reemplazos", reemplazos);
-  pintarLista();
-  if (volverA === "cocina") pintarPaso(); else verReceta(cat);
+  if (volverA === "cocina") pintarPaso(); else verReceta(recetaId);
   resaltarIngrediente(idx);
+  pintarCompras();
 }
-function revertirReemplazo(cat, idx, volverA) {
-  const r = recetaPorId(actual[cat]);
-  if (!r) return;
-  delete reemplazos[claveReemplazo(r, idx)];
+function revertirReemplazo(recetaId, idx, volverA) {
+  delete reemplazos[recetaId + "|" + idx];
   guardar("ctm_reemplazos", reemplazos);
-  pintarLista();
-  if (volverA === "cocina") pintarPaso(); else verReceta(cat);
+  if (volverA === "cocina") pintarPaso(); else verReceta(recetaId);
   resaltarIngrediente(idx);
+  pintarCompras();
+}
+
+/* ---------- Overlay, receta y modo cocina ---------- */
+let wakeLock = null;
+async function pedirWakeLock() {
+  try {
+    if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) { wakeLock = null; }
+}
+function soltarWakeLock() {
+  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && modoCocinaActivo) pedirWakeLock();
+});
+let modoCocinaActivo = false;
+let cocina = null; // {receta, paso}
+
+function abrirOverlay(html) {
+  const overlay = $("#overlay");
+  const estabaOculto = overlay.hidden;
+  const contenido = $("#overlay-contenido");
+  contenido.innerHTML = html;
+  overlay.hidden = false;
+  const card = overlay.querySelector(".overlay-card");
+  if (estabaOculto) {
+    overlay.classList.remove("overlay-sale");
+    animar(card, "hoja-entra", 420);
+  } else {
+    contenido.classList.remove("contenido-entra");
+    void contenido.offsetWidth;
+    contenido.classList.add("contenido-entra");
+  }
+  card.scrollTop = 0;
+}
+let cerrandoOverlay = false;
+function cerrarOverlay() {
+  const overlay = $("#overlay");
+  if (overlay.hidden || cerrandoOverlay) return;
+  modoCocinaActivo = false;
+  soltarWakeLock();
+  const terminar = function () {
+    overlay.hidden = true;
+    cerrandoOverlay = false;
+    const card = overlay.querySelector(".overlay-card");
+    if (card) card.classList.remove("hoja-sale");
+    overlay.classList.remove("overlay-sale");
+  };
+  if (movimientoReducido) { terminar(); return; }
+  cerrandoOverlay = true;
+  const card = overlay.querySelector(".overlay-card");
+  if (card) card.classList.add("hoja-sale");
+  overlay.classList.add("overlay-sale");
+  setTimeout(terminar, 250);
+}
+function metaRecetaHTML(r) {
+  const tags = r.etiquetas.map(function (e) {
+    return '<span class="tag">' + escapar(etiquetaTexto(e)) + "</span>";
+  }).join("");
+  return '<p class="tarjeta-meta">⏱️ ' + r.tiempo + " " + t("min") + " · 🍽️ " + r.porciones + " " +
+    t("porciones") + " · " + escapar(dificultadTexto(r.dificultad)) + " · " +
+    escapar(baseTexto(baseDe(r))) + " · " + escapar(comidaTexto(comidaDe(r))) +
+    (r.propia ? ' · <span class="tag tag-propia">' + t("deLaCasa") + "</span>" : "") + "</p>" +
+    (tags ? '<div class="tags">' + tags + "</div>" : "");
+}
+function accionesPlatoHTML(r) {
+  const fav = esFavorito(r.id);
+  return '<div class="tarjeta-acciones acciones-plato">' +
+    '<button class="btn btn-primary" type="button" data-accion="cocinar" data-receta="' + r.id + '">' + t("cocinar") + "</button>" +
+    '<button class="btn" type="button" data-accion="ver" data-receta="' + r.id + '">' + t("verReceta") + "</button>" +
+    '<button class="btn' + (fav ? " btn-lock-on" : "") + '" type="button" data-accion="favorito" data-receta="' + r.id + '" aria-pressed="' + fav + '">' + (fav ? t("esFavorito") : t("favorito")) + "</button>" +
+    '<button class="btn" type="button" data-accion="semana" data-receta="' + r.id + '">' + t("agregarSemana") + "</button>" +
+    "</div>";
+}
+function verReceta(recetaId) {
+  const r = recetaPorId(recetaId);
+  if (!r) return;
+  modoCocinaActivo = false;
+  soltarWakeLock();
+  abrirOverlay(
+    "<p class='tarjeta-cat'>🍽️ " + escapar(comidaTexto(comidaDe(r))) + "</p>" +
+    "<h2 id='overlay-titulo'>" + escapar(nombreReceta(r)) + "</h2>" +
+    metaRecetaHTML(r) +
+    "<h3>" + t("ingredientes") + "</h3><ul class='ingredientes lista-ingredientes'>" +
+    listaIngredientesHTML(r, "receta") + "</ul>" +
+    "<h3>" + t("preparacion") + "</h3><ol class='pasos'>" +
+    pasosReceta(r).map(function (p) { return "<li>" + escapar(p) + "</li>"; }).join("") + "</ol>" +
+    accionesPlatoHTML(r)
+  );
+}
+function cocinar(recetaId) {
+  const r = recetaPorId(recetaId);
+  if (!r) return;
+  cocina = { receta: r, paso: 0 };
+  modoCocinaActivo = true;
+  pedirWakeLock();
+  pintarPaso(1);
+}
+function pintarPaso(direccion) {
+  if (!cocina) return;
+  const r = cocina.receta;
+  const pasos = pasosReceta(r);
+  const total = pasos.length;
+  const paso = cocina.paso;
+  const esUltimo = paso === total - 1;
+  const pct = Math.round(((paso + 1) / total) * 100);
+  abrirOverlay(
+    "<p class='tarjeta-cat'>" + t("modoCocina") + escapar(nombreReceta(r)) + "</p>" +
+    "<h2 id='overlay-titulo'>" + t("pasoDe")(paso + 1, total) + "</h2>" +
+    "<div class='progreso'><div style='width:" + pct + "%'></div></div>" +
+    "<p class='paso-grande" + (direccion === -1 ? " paso-izq" : direccion === 1 ? " paso-der" : "") + "'>" +
+    escapar(pasos[paso]) + "</p>" +
+    "<details class='ingredientes-cocina'><summary>" + t("verIngredientes") + "</summary>" +
+    "<ul class='ingredientes lista-ingredientes'>" + listaIngredientesHTML(r, "cocina") + "</ul></details>" +
+    "<p class='hint'>" + t("pantallaHint") + "</p>" +
+    "<div class='cocina-nav'>" +
+    (paso > 0 ? "<button class='btn btn-big' type='button' id='paso-anterior'>" + t("anterior") + "</button>" : "") +
+    (!esUltimo
+      ? "<button class='btn btn-big btn-primary' type='button' id='paso-siguiente'>" + t("siguiente") + "</button>"
+      : "<button class='btn btn-big btn-primary' type='button' id='paso-fin'>" + t("listo") + "</button>") +
+    "</div>"
+  );
+  const ant = $("#paso-anterior");
+  if (ant) ant.addEventListener("click", function () { cocina.paso--; pintarPaso(-1); });
+  const sig = $("#paso-siguiente");
+  if (sig) sig.addEventListener("click", function () { cocina.paso++; pintarPaso(1); });
+  const fin = $("#paso-fin");
+  if (fin) fin.addEventListener("click", cerrarOverlay);
+}
+
+/* ---------- HOY: idea de almuerzo o cena ---------- */
+function pintarChipsFiltros(contSel, filtros, base, incluirEspeciales) {
+  const cont = $(contSel);
+  if (!cont) return;
+  let html = Object.keys(ETIQUETAS).map(function (clave) {
+    const activo = filtros.has(clave);
+    return '<button type="button" class="chip' + (activo ? " chip-activo" : "") +
+      '" data-filtro="' + clave + '" aria-pressed="' + activo + '">' + escapar(etiquetaTexto(clave)) + "</button>";
+  }).join("");
+  if (incluirEspeciales) {
+    html += '<button type="button" class="chip' + (soloFavoritos ? " chip-activo" : "") +
+      '" data-especial="favoritos" aria-pressed="' + soloFavoritos + '">' + t("soloFavoritos") + "</button>" +
+      '<button type="button" class="chip' + (soloCasa ? " chip-activo" : "") +
+      '" data-especial="casa" aria-pressed="' + soloCasa + '">' + t("soloCasa") + "</button>";
+  }
+  cont.innerHTML = html;
+}
+function pintarChipsBases(contSel, base) {
+  const cont = $(contSel);
+  if (!cont) return;
+  const claves = ["todas"].concat(Object.keys(BASES));
+  cont.innerHTML = claves.map(function (clave) {
+    const activo = base === clave;
+    const texto = clave === "todas" ? t("todasBases") : baseTexto(clave);
+    return '<button type="button" class="chip' + (activo ? " chip-activo" : "") +
+      '" data-base="' + clave + '" aria-pressed="' + activo + '">' + escapar(texto) + "</button>";
+  }).join("");
+}
+function pintarIdea(animarTarjeta) {
+  ["almuerzo", "cena"].forEach(function (comida) {
+    const btn = $("#comida-" + comida);
+    if (btn) {
+      btn.classList.toggle("comida-activa", comidaHoy === comida);
+      btn.setAttribute("aria-pressed", comidaHoy === comida);
+    }
+  });
+  pintarChipsFiltros("#filtros-hoy", filtrosHoy, baseHoy, false);
+  pintarChipsBases("#bases-hoy", baseHoy);
+  const pool = poolPrincipal(comidaHoy, filtrosHoy, baseHoy);
+  const cont = $("#idea-hoy");
+  let r = ideaActual[comidaHoy] ? recetaPorId(ideaActual[comidaHoy]) : null;
+  if (r && !sirvePara(r, comidaHoy)) r = null;
+  if (!r) {
+    cont.innerHTML = '<div class="idea-vacia"><p class="idea-emoji" aria-hidden="true">🍽️</p>' +
+      '<p class="hint">' + t("ideasDisponibles")(pool.length) + "</p></div>";
+    return;
+  }
+  cont.innerHTML =
+    '<article class="tarjeta tarjeta-idea cat-principal" id="tarjeta-idea">' +
+    '<p class="tarjeta-cat">' + (comidaHoy === "almuerzo" ? "☀️ " : "🌙 ") +
+    escapar(t("ideaPara")(comidaTexto(comidaHoy).toLowerCase())) + "</p>" +
+    "<h3>" + escapar(nombreReceta(r)) + "</h3>" +
+    metaRecetaHTML(r) +
+    '<p class="hint">' + t("ideasDisponibles")(pool.length) + "</p>" +
+    accionesPlatoHTML(r) +
+    "</article>";
+  if (animarTarjeta) animar($("#tarjeta-idea"), "flip-entra", 380);
+}
+function pedirIdea() {
+  const pool = poolPrincipal(comidaHoy, filtrosHoy, baseHoy);
+  if (!pool.length) {
+    aviso("#hoy-aviso", t("sinIdeas"));
+    return;
+  }
+  aviso("#hoy-aviso", "");
+  const historial = historialHoy[comidaHoy] || [];
+  let candidatas = pool.filter(function (r) { return !historial.includes(r.id); });
+  if (!candidatas.length) {
+    candidatas = pool.filter(function (r) { return r.id !== ideaActual[comidaHoy]; });
+    historialHoy[comidaHoy] = [];
+  }
+  if (!candidatas.length) candidatas = pool;
+  const elegida = alAzar(candidatas);
+  ideaActual[comidaHoy] = elegida.id;
+  historialHoy[comidaHoy] = (historialHoy[comidaHoy] || []).concat(elegida.id).slice(-8);
+  guardar("ctm_idea_hoy", ideaActual);
+  guardar("ctm_historial_hoy", historialHoy);
+  const tarjeta = $("#tarjeta-idea");
+  if (tarjeta && !movimientoReducido) {
+    animar(tarjeta, "barajando", 520);
+    setTimeout(function () { pintarIdea(true); }, 500);
+  } else {
+    pintarIdea(true);
+  }
+}
+
+/* ---------- RECETAS: buscador, grid, no tengo, propias ---------- */
+function recetasFiltradas() {
+  const q = normalizarTexto(busquedaRecetas.trim());
+  return principales().filter(function (r) {
+    if (!cumpleEtiquetas(r, filtrosRecetas)) return false;
+    if (baseRecetas !== "todas" && baseDe(r) !== baseRecetas) return false;
+    if (soloFavoritos && !esFavorito(r.id)) return false;
+    if (soloCasa && !r.propia) return false;
+    if (q) {
+      const textos = [r.nombre, nombreReceta(r)]
+        .concat(r.ingredientes, ingredientesReceta(r)).join(" ");
+      if (!normalizarTexto(textos).includes(q)) return false;
+    }
+    return true;
+  });
+}
+function pintarRecetas() {
+  pintarChipsFiltros("#filtros-recetas", filtrosRecetas, baseRecetas, true);
+  pintarChipsBases("#bases-recetas", baseRecetas);
+  const lista = recetasFiltradas();
+  const conteo = $("#recetas-conteo");
+  if (conteo) conteo.textContent = t("recetasConteo")(lista.length, principales().length);
+  const grid = $("#recetas-grid");
+  if (!grid) return;
+  if (!lista.length) {
+    grid.innerHTML = '<p class="hint">' + t("sinResultados") + "</p>";
+    return;
+  }
+  grid.innerHTML = lista.map(function (r) {
+    const fav = esFavorito(r.id);
+    return '<article class="receta-card">' +
+      '<p class="tarjeta-cat">' + escapar(baseTexto(baseDe(r))) + " · " + escapar(comidaTexto(comidaDe(r))) + "</p>" +
+      "<h3>" + escapar(nombreReceta(r)) + "</h3>" +
+      metaRecetaHTML(r) +
+      '<div class="tarjeta-acciones">' +
+      '<button class="btn btn-primary" type="button" data-accion="cocinar" data-receta="' + r.id + '">' + t("cocinar") + "</button>" +
+      '<button class="btn" type="button" data-accion="ver" data-receta="' + r.id + '">' + t("verReceta") + "</button>" +
+      '<button class="btn' + (fav ? " btn-lock-on" : "") + '" type="button" data-accion="favorito" data-receta="' + r.id + '" aria-pressed="' + fav + '">' + (fav ? t("esFavorito") : t("favorito")) + "</button>" +
+      '<button class="btn" type="button" data-accion="semana" data-receta="' + r.id + '">' + t("agregarSemana") + "</button>" +
+      "</div></article>";
+  }).join("");
 }
 function buscarNoTengo() {
   const input = $("#no-tengo-input");
@@ -376,7 +745,7 @@ function buscarNoTengo() {
     html += "<p class='hint'>" + t("sinOpciones") + "</p>";
   }
   const claves = entrada ? entrada[1].map(normalizarTexto) : [norm];
-  const sinEso = todasLasRecetas().filter(function (r) {
+  const sinEso = principales().filter(function (r) {
     const textos = r.ingredientes.concat(
       (typeof RECETAS_EN !== "undefined" && RECETAS_EN[r.id]) ? RECETAS_EN[r.id][1] : []);
     return !textos.some(function (ing) {
@@ -390,476 +759,42 @@ function buscarNoTengo() {
   } else {
     html += sinEso.slice(0, 12).map(function (r) {
       return '<div class="receta-sin"><span><strong>' + escapar(nombreReceta(r)) + "</strong> · " +
-        nombreCategoria(r.categoria) + " · " + r.tiempo + " " + t("min") + "</span>" +
-        '<button class="btn btn-mini" type="button" data-usar-receta="' + r.id + '">' + t("usarEnMenu") + "</button></div>";
+        escapar(comidaTexto(comidaDe(r))) + " · " + r.tiempo + " " + t("min") + "</span>" +
+        '<button class="btn btn-mini" type="button" data-usar-hoy="' + r.id + '">' + t("usarEnHoy") + "</button></div>";
     }).join("");
   }
   cont.innerHTML = html;
 }
-
-function aplicarIdioma() {
-  document.documentElement.lang = idioma;
-  document.title = t("titulo");
-  document.querySelectorAll("[data-i18n]").forEach(function (el) {
-    const v = t(el.getAttribute("data-i18n"));
-    if (typeof v === "string") el.textContent = v;
-  });
-  document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
-    const v = t(el.getAttribute("data-i18n-ph"));
-    if (typeof v === "string") el.placeholder = v;
-  });
-  const cerrar = $("#overlay-cerrar");
-  if (cerrar) cerrar.setAttribute("aria-label", t("cerrar"));
-  ["es", "en"].forEach(function (l) {
-    const btn = $("#lang-" + l);
-    if (btn) {
-      btn.classList.toggle("lang-activo", idioma === l);
-      btn.setAttribute("aria-pressed", idioma === l);
-    }
-  });
-  pintarFiltros();
-  pintarTarjetas();
-  pintarLista();
-  pintarFavoritos();
-  pintarEtiquetasForm();
-  pintarMisRecetas();
-  if (typeof pintarSemana === "function") pintarSemana();
-  if (ultimaBusquedaNoTengo && $("#no-tengo-input")) buscarNoTengo();
-}
-
-let recetasPropias = leer("ctm_recetas_propias", []);
-let favoritos = leer("ctm_favoritos", []);
-let listaMarcada = leer("ctm_lista_marcada", {});
-let actual = leer("ctm_menu_actual", null); // {entrante:id, principal:id, postre:id}
-let bloqueos = { entrante: false, principal: false, postre: false };
-let filtrosActivos = new Set();
-let reemplazos = leer("ctm_reemplazos", {}); // "recetaId|indice" -> {sustitucion:id, opcion:n}
-let ultimaBusquedaNoTengo = "";
-
-function todasLasRecetas() { return RECETAS.concat(recetasPropias); }
-function recetaPorId(id) {
-  return todasLasRecetas().find(function (r) { return r.id === id; }) || null;
-}
-function cumpleFiltros(r) {
-  for (const f of filtrosActivos) {
-    if (f === "rapido") { if (r.tiempo > 30) return false; }
-    else if (!r.etiquetas.includes(f)) return false;
-  }
-  return true;
-}
-function pool(categoria) {
-  return todasLasRecetas().filter(function (r) {
-    return r.categoria === categoria && cumpleFiltros(r);
-  });
-}
-function alAzar(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
-
-function aviso(id, texto) {
-  const el = $(id);
-  if (el) el.textContent = texto || "";
-}
-
-/* ---------- Animaciones (v3) ---------- */
-const movimientoReducido = window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function animar(el, clase, duracion) {
-  if (!el || movimientoReducido) return;
-  el.classList.remove(clase);
-  void el.offsetWidth; // reinicia la animación
-  el.classList.add(clase);
-  setTimeout(function () { el.classList.remove(clase); }, duracion || 600);
-}
-function tarjetaEl(cat) {
-  return document.querySelector('.tarjeta[data-cat="' + cat + '"]');
-}
-let toastTimer = null;
-function mostrarToast(texto) {
-  const toast = $("#toast");
-  if (!toast) return;
-  toast.textContent = texto;
-  toast.hidden = false;
-  toast.classList.remove("toast-sale");
-  animar(toast, "toast-entra", 450);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () {
-    toast.classList.add("toast-sale");
-    setTimeout(function () { toast.hidden = true; toast.classList.remove("toast-sale"); }, 320);
-  }, 2400);
-}
-function resaltarIngrediente(idx) {
-  const items = document.querySelectorAll("#overlay-contenido .ingrediente-item");
-  if (items[idx]) {
-    animar(items[idx], "resaltado", 1650);
-    items[idx].scrollIntoView({ behavior: movimientoReducido ? "auto" : "smooth", block: "center" });
-  }
-}
-
-/* ---------- Tarjetas ---------- */
-function tarjetaHTML(categoria) {
-  const r = recetaPorId(actual[categoria]);
-  const cat = CATEGORIAS[categoria];
-  if (!r) return "";
-  const etiquetas = r.etiquetas.map(function (t) {
-    return '<span class="tag">' + etiquetaTexto(t) + "</span>";
-  }).join("");
-  return '' +
-  '<article class="tarjeta ' + cat.clase + (bloqueos[categoria] ? " bloqueada" : "") + '" data-cat="' + categoria + '">' +
-    '<p class="tarjeta-cat">' + cat.icono + " " + nombreCategoria(categoria) + (r.propia ? ' · <span class="tag tag-propia">' + t("deLaCasa") + "</span>" : "") + "</p>" +
-    "<h3>" + escapar(nombreReceta(r)) + "</h3>" +
-    '<p class="tarjeta-meta">⏱️ ' + r.tiempo + " " + t("min") + " · 🍽️ " + r.porciones + " " + t("porciones") + " · " + escapar(dificultadTexto(r.dificultad)) + "</p>" +
-    '<div class="tags">' + etiquetas + "</div>" +
-    '<div class="tarjeta-acciones">' +
-      '<button class="btn" type="button" data-accion="ver" data-cat="' + categoria + '">' + t("verReceta") + "</button>" +
-      '<button class="btn" type="button" data-accion="cocinar" data-cat="' + categoria + '">' + t("cocinar") + "</button>" +
-      '<button class="btn" type="button" data-accion="cambiar" data-cat="' + categoria + '" ' + (bloqueos[categoria] ? "disabled" : "") + ">" + t("cambiar") + "</button>" +
-      '<button class="btn ' + (bloqueos[categoria] ? "btn-lock-on" : "") + '" type="button" data-accion="bloquear" data-cat="' + categoria + '" aria-pressed="' + bloqueos[categoria] + '">' + (bloqueos[categoria] ? t("bloqueado") : t("bloquear")) + "</button>" +
-    "</div>" +
-  "</article>";
-}
-
-function escapar(s) {
-  return String(s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
-}
-
-function pintarTarjetas() {
-  $("#tarjetas").innerHTML = ["entrante", "principal", "postre"].map(tarjetaHTML).join("");
-  const total = pool("entrante").length * pool("principal").length * pool("postre").length;
-  $("#combo-count").textContent = total > 0 ? t("combos")(total) : t("combosCero");
-  guardar("ctm_menu_actual", actual);
-}
-
-let inventando = false;
-function inventarMenu() {
-  if (inventando) return;
-  const libres = ["entrante", "principal", "postre"].filter(function (c) { return !bloqueos[c]; });
-  if (!movimientoReducido && libres.length) {
-    inventando = true;
-    libres.forEach(function (cat, i) {
-      const el = tarjetaEl(cat);
-      if (el) {
-        el.style.animationDelay = (i * 90) + "ms";
-        animar(el, "barajando", 800);
-        setTimeout(function () { el.style.animationDelay = ""; }, 820);
-      }
-    });
-    setTimeout(function () { inventando = false; inventarMenuAhora(libres); }, 520);
-    return;
-  }
-  inventarMenuAhora(libres);
-}
-function inventarMenuAhora(libres) {
-  let problemas = [];
-  ["entrante", "principal", "postre"].forEach(function (cat) {
-    if (bloqueos[cat]) return;
-    const p = pool(cat);
-    if (!p.length) { problemas.push(nombreCategoria(cat)); return; }
-    let nueva = alAzar(p);
-    if (p.length > 1) {
-      let intentos = 0;
-      while (nueva.id === actual[cat] && intentos < 8) { nueva = alAzar(p); intentos++; }
-    }
-    actual[cat] = nueva.id;
-  });
-  pintarTarjetas();
-  pintarLista();
-  (libres || []).forEach(function (cat, i) {
-    const el = tarjetaEl(cat);
-    if (el) {
-      el.style.animationDelay = (i * 90) + "ms";
-      animar(el, "pop-entra", 750);
-      setTimeout(function () { el.style.animationDelay = ""; }, 770);
-    }
-  });
-  aviso("#menu-aviso", problemas.length ? t("sinRecetas")(problemas.join(", ")) : "");
-}
-
-function cambiarTarjeta(cat) {
-  const p = pool(cat);
-  if (!p.length) {
-    aviso("#menu-aviso", t("sinRecetasCat")(nombreCategoria(cat).toLowerCase()));
-    animar(tarjetaEl(cat), "rebote", 500);
-    return;
-  }
-  const aplicarCambio = function () {
-    let nueva = alAzar(p);
-    if (p.length > 1) {
-      let intentos = 0;
-      while (nueva.id === actual[cat] && intentos < 8) { nueva = alAzar(p); intentos++; }
-    }
-    actual[cat] = nueva.id;
-    aviso("#menu-aviso", "");
-    pintarTarjetas();
-    pintarLista();
-    animar(tarjetaEl(cat), "flip-entra", 420);
-  };
-  const el = tarjetaEl(cat);
-  if (!movimientoReducido && el) {
-    animar(el, "flip-sale", 260);
-    setTimeout(aplicarCambio, 215);
-  } else {
-    aplicarCambio();
-  }
-}
-
-/* ---------- Filtros ---------- */
-function pintarFiltros() {
-  $("#filtros").innerHTML = Object.keys(ETIQUETAS).map(function (clave) {
-    const activo = filtrosActivos.has(clave);
-    return '<button type="button" class="chip' + (activo ? " chip-activo" : "") + '" data-filtro="' + clave + '" aria-pressed="' + activo + '">' + etiquetaTexto(clave) + "</button>";
-  }).join("");
-}
-
-/* ---------- Lista de compras ---------- */
-function itemsLista() {
-  const items = [];
-  ["entrante", "principal", "postre"].forEach(function (cat) {
-    const r = recetaPorId(actual[cat]);
-    if (!r) return;
-    ingredientesMostrados(r).forEach(function (ing, idx) {
-      items.push({ clave: r.id + "|" + idx, texto: ing, plato: nombreReceta(r) });
-    });
-  });
-  return items;
-}
-
-function pintarLista() {
-  const items = itemsLista();
-  if (!items.length) { $("#lista-compras").innerHTML = "<p class='hint'>" + t("listaVacia") + "</p>"; return; }
-  let html = "";
-  let platoActual = null;
-  items.forEach(function (it) {
-    if (it.plato !== platoActual) {
-      if (platoActual !== null) html += "</ul>";
-      html += "<h3 class='lista-plato'>" + escapar(it.plato) + "</h3><ul class='lista'>";
-      platoActual = it.plato;
-    }
-    const marcado = !!listaMarcada[it.clave];
-    html += '<li><label class="item-lista' + (marcado ? " marcado" : "") + '">' +
-      '<input type="checkbox" data-clave="' + escapar(it.clave) + '"' + (marcado ? " checked" : "") + "> " +
-      "<span>" + escapar(it.texto) + "</span></label></li>";
-  });
-  html += "</ul>";
-  $("#lista-compras").innerHTML = html;
-}
-
-/* ---------- Favoritos ---------- */
-function pintarFavoritos() {
-  const cont = $("#favoritos");
-  if (!favoritos.length) {
-    cont.innerHTML = "<p class='hint'>" + t("favsVacio") + "</p>";
-    return;
-  }
-  cont.innerHTML = favoritos.map(function (f, i) {
-    const nombres = ["entrante", "principal", "postre"].map(function (cat) {
-      const r = recetaPorId(f[cat]);
-      return r ? escapar(nombreReceta(r)) : t("recetaBorrada");
-    });
-    return '<div class="favorito"><div><strong>' + nombres.join(" + ") + '</strong>' +
-      '<p class="hint">' + t("guardadoEl") + escapar(f.fecha || "") + "</p></div>" +
-      '<div class="row"><button class="btn" type="button" data-fav-cargar="' + i + '">' + t("cargar") + "</button>" +
-      '<button class="btn" type="button" data-fav-borrar="' + i + '">' + t("borrar") + "</button></div></div>";
-  }).join("");
-}
-
-function guardarFavorito() {
-  const copia = { entrante: actual.entrante, principal: actual.principal, postre: actual.postre,
-    fecha: new Date().toLocaleDateString(idioma === "en" ? "en-US" : "es") };
-  const ya = favoritos.some(function (f) {
-    return f.entrante === copia.entrante && f.principal === copia.principal && f.postre === copia.postre;
-  });
-  animar($("#btn-favorito"), "corazon-pop", 600);
-  if (ya) { aviso("#menu-aviso", t("favYa")); mostrarToast(t("favYa")); return; }
-  favoritos.unshift(copia);
-  guardar("ctm_favoritos", favoritos);
-  pintarFavoritos();
-  aviso("#menu-aviso", t("favGuardado"));
-  mostrarToast(t("favGuardado"));
-}
-
-/* ---------- Receta y modo cocina ---------- */
-let wakeLock = null;
-async function pedirWakeLock() {
-  try {
-    if ("wakeLock" in navigator) {
-      wakeLock = await navigator.wakeLock.request("screen");
-    }
-  } catch (e) { wakeLock = null; /* degradación elegante: la pantalla puede apagarse */ }
-}
-function soltarWakeLock() {
-  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
-}
-document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible" && modoCocinaActivo) pedirWakeLock();
-});
-
-let modoCocinaActivo = false;
-let cocina = null; // {receta, paso}
-
-function abrirOverlay(html) {
-  const overlay = $("#overlay");
-  const estabaOculto = overlay.hidden;
-  overlay.classList.remove("overlay-sale");
-  const card = overlay.querySelector(".overlay-card");
-  if (card) card.classList.remove("hoja-sale");
-  $("#overlay-contenido").innerHTML = html;
-  overlay.hidden = false;
-  document.body.style.overflow = "hidden";
-  if (estabaOculto) {
-    animar(card, "hoja-entra", 460);
-  } else {
-    animar($("#overlay-contenido"), "contenido-entra", 400);
-  }
-}
-let cerrandoOverlay = false;
-function cerrarOverlay() {
-  const overlay = $("#overlay");
-  if (overlay.hidden || cerrandoOverlay) return;
-  modoCocinaActivo = false;
-  cocina = null;
-  soltarWakeLock();
-  const terminar = function () {
-    overlay.hidden = true;
-    overlay.classList.remove("overlay-sale");
-    const card = overlay.querySelector(".overlay-card");
-    if (card) card.classList.remove("hoja-sale");
-    document.body.style.overflow = "";
-    cerrandoOverlay = false;
-  };
-  if (movimientoReducido) { terminar(); return; }
-  cerrandoOverlay = true;
-  overlay.classList.add("overlay-sale");
-  const card = overlay.querySelector(".overlay-card");
-  if (card) card.classList.add("hoja-sale");
-  setTimeout(terminar, 235);
-}
-
-function verReceta(cat) {
-  const r = recetaPorId(actual[cat]);
-  if (!r) return;
-  abrirOverlay(
-    "<p class='tarjeta-cat'>" + CATEGORIAS[cat].icono + " " + nombreCategoria(cat) + "</p>" +
-    "<h2 id='overlay-titulo'>" + escapar(nombreReceta(r)) + "</h2>" +
-    "<p class='tarjeta-meta'>⏱️ " + r.tiempo + " " + t("min") + " · 🍽️ " + r.porciones + " " + t("porciones") + " · " + escapar(dificultadTexto(r.dificultad)) + "</p>" +
-    "<h3>" + t("ingredientes") + "</h3><ul class='ingredientes'>" +
-      listaIngredientesHTML(r, cat, "receta") + "</ul>" +
-    "<h3>" + t("preparacion") + "</h3><ol class='pasos'>" +
-      pasosReceta(r).map(function (p) { return "<li>" + escapar(p) + "</li>"; }).join("") + "</ol>" +
-    "<button class='btn btn-big btn-primary' type='button' id='btn-cocinar-desde-receta'>" + t("cocinarPaso") + "</button>"
-  );
-  $("#btn-cocinar-desde-receta").addEventListener("click", function () { cocinar(cat); });
-}
-
-function cocinar(cat) {
-  const r = recetaPorId(actual[cat]);
-  if (!r) return;
-  cocina = { receta: r, paso: 0, categoria: cat };
-  modoCocinaActivo = true;
-  pedirWakeLock();
-  pintarPaso();
-}
-
-function pintarPaso(direccion) {
-  const r = cocina.receta;
-  const pasos = pasosReceta(r);
-  const total = pasos.length;
-  const paso = cocina.paso;
-  const esUltimo = paso === total - 1;
-  abrirOverlay(
-    "<p class='tarjeta-cat'>" + t("modoCocina") + escapar(nombreReceta(r)) + "</p>" +
-    "<h2 id='overlay-titulo'>" + t("pasoDe")(paso + 1, total) + "</h2>" +
-    "<div class='progreso'><div style='width:" + Math.round(((paso + 1) / total) * 100) + "%'></div></div>" +
-    "<p class='paso-grande'>" + escapar(pasos[paso]) + "</p>" +
-    "<details class='ingredientes-cocina' open><summary>" + t("verIngredientes") + "</summary><ul class='ingredientes'>" +
-      listaIngredientesHTML(r, cocina.categoria, "cocina") + "</ul></details>" +
-    "<div class='cocina-nav'>" +
-      "<button class='btn btn-big' type='button' id='paso-anterior' " + (paso === 0 ? "disabled" : "") + ">" + t("anterior") + "</button>" +
-      (esUltimo
-        ? "<button class='btn btn-big btn-primary' type='button' id='paso-fin'>" + t("listo") + "</button>"
-        : "<button class='btn btn-big btn-primary' type='button' id='paso-siguiente'>" + t("siguiente") + "</button>") +
-    "</div>" +
-    "<p class='hint'>" + t("pantallaHint") + "</p>"
-  );
-  const ant = $("#paso-anterior");
-  if (direccion) animar(document.querySelector(".paso-grande"), direccion > 0 ? "paso-der" : "paso-izq", 420);
-  if (ant) ant.addEventListener("click", function () { cocina.paso--; pintarPaso(-1); });
-  const sig = $("#paso-siguiente");
-  if (sig) sig.addEventListener("click", function () { cocina.paso++; pintarPaso(1); });
-  const fin = $("#paso-fin");
-  if (fin) fin.addEventListener("click", cerrarOverlay);
-}
-
-/* ---------- Recetas propias ---------- */
 function pintarEtiquetasForm() {
-  $("#form-etiquetas").innerHTML = Object.keys(ETIQUETAS).map(function (clave) {
-    return '<label class="chip chip-check"><input type="checkbox" name="etiqueta" value="' + clave + '">' + etiquetaTexto(clave) + "</label>";
+  const cont = $("#form-etiquetas");
+  if (!cont) return;
+  cont.innerHTML = Object.keys(ETIQUETAS).map(function (clave) {
+    return '<label class="chip chip-check"><input type="checkbox" name="etiqueta" value="' +
+      clave + '"> ' + escapar(etiquetaTexto(clave)) + "</label>";
   }).join("");
+  const selBase = $("#form-base");
+  if (selBase) {
+    const valor = selBase.value || "pollo";
+    selBase.innerHTML = Object.keys(BASES).map(function (clave) {
+      return '<option value="' + clave + '">' + escapar(baseTexto(clave)) + "</option>";
+    }).join("");
+    selBase.value = BASES[valor] ? valor : "pollo";
+  }
 }
-
 function pintarMisRecetas() {
   const cont = $("#mis-recetas");
-  if (!recetasPropias.length) { cont.innerHTML = ""; return; }
-  cont.innerHTML = "<h3>" + t("recetasCasa") + "</h3>" + recetasPropias.map(function (r) {
-    return '<div class="favorito"><div><strong>' + escapar(r.nombre) + '</strong>' +
-      '<p class="hint">' + nombreCategoria(r.categoria) + " · " + r.tiempo + " " + t("min") + "</p></div>" +
-      '<button class="btn" type="button" data-propia-borrar="' + r.id + '">' + t("borrar") + "</button></div>";
-  }).join("");
-}
-
-
-/* ---------- Mi semana: planificador semanal + lista para Walmart (v4) ---------- */
-let semanaOffset = 0; // 0 = semana actual, 1 = siguiente, -1 = anterior
-let planesSemana = leer("ctm_semanas", {}); // "AAAA-MM-DD" (lunes) -> plan
-
-function lunesDe(fecha) {
-  const d = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
-  const dia = (d.getDay() + 6) % 7; // lunes = 0
-  d.setDate(d.getDate() - dia);
-  return d;
-}
-function claveFecha(d) {
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
-    String(d.getDate()).padStart(2, "0");
-}
-function lunesVisible() {
-  const l = lunesDe(new Date());
-  l.setDate(l.getDate() + semanaOffset * 7);
-  return l;
-}
-function diaVacio() { return { entrante: null, principal: null, postre: null, bloqueado: false }; }
-function planSemana() {
-  const clave = claveFecha(lunesVisible());
-  if (!planesSemana[clave]) {
-    planesSemana[clave] = {
-      porciones: 5,
-      dias: [diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio()],
-      marcados: {}, tengo: {}
-    };
-  }
-  const plan = planesSemana[clave];
-  if (!Array.isArray(plan.dias) || plan.dias.length !== 7) {
-    plan.dias = [diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio()];
-  }
-  if (!plan.marcados) plan.marcados = {};
-  if (!plan.tengo) plan.tengo = {};
-  if (!plan.porciones) plan.porciones = 5;
-  return plan;
-}
-function guardarSemana() { guardar("ctm_semanas", planesSemana); }
-function fechaDia(i) {
-  const d = lunesVisible();
-  d.setDate(d.getDate() + i);
-  return d;
-}
-function nombreDia(i) {
-  return fechaDia(i).toLocaleDateString(idioma === "en" ? "en-US" : "es", { weekday: "long" });
-}
-function fechaCorta(d) {
-  return d.toLocaleDateString(idioma === "en" ? "en-US" : "es", { day: "numeric", month: "short" });
-}
-function diasCargados(plan) {
-  return plan.dias.filter(function (d) { return d.principal && recetaPorId(d.principal); }).length;
+  if (!cont) return;
+  const propias = recetasPropias.filter(function (r) { return !r.categoria || r.categoria === "principal"; });
+  cont.innerHTML = propias.length
+    ? "<h3>" + t("recetasCasa") + "</h3>" + propias.map(function (r) {
+        return '<div class="receta-sin"><span><strong>' + escapar(r.nombre) + "</strong> · " +
+          escapar(comidaTexto(comidaDe(r))) + " · " + r.tiempo + " " + t("min") + "</span>" +
+          '<span class="ingrediente-acciones">' +
+          '<button class="btn btn-mini" type="button" data-accion="ver" data-receta="' + r.id + '">' + t("verReceta") + "</button>" +
+          '<button class="btn btn-mini" type="button" data-borrar-propia="' + r.id + '">' + t("borrar") + "</button>" +
+          "</span></div>";
+      }).join("")
+    : "";
 }
 
 /* --- Ingredientes canónicos para consolidar y buscar en Walmart --- */
@@ -868,6 +803,30 @@ const DEPT_ORDEN = ["produce", "meat", "dairy", "bakery", "pantry", "frozen", "o
 const DEPT_CLAVE = { produce: "deptProduce", meat: "deptMeat", dairy: "deptDairy",
   bakery: "deptBakery", pantry: "deptPantry", frozen: "deptFrozen", other: "deptOther" };
 const CANONICOS = [
+["cerdo-chuletas","Chuletas de cerdo","Pork chops","meat","pork chops",["chuletas de cerdo","pork chops"]],
+["cerdo-costillas","Costillas de cerdo","Pork ribs","meat","pork ribs",["costillas de cerdo","costillas","pork ribs","ribs"]],
+["cerdo-lomo","Lomo de cerdo","Pork loin","meat","pork loin",["lomo de cerdo","pork loin"]],
+["pernil","Pernil / cerdo para desmenuzar","Pork shoulder","meat","pork shoulder",["pernil","pork shoulder","cerdo desmenuzado","shredded pork"]],
+["cerdo","Cerdo","Pork","meat","pork",["cerdo","pork"]],
+["salchichas","Salchichas","Sausages / hot dogs","meat","hot dogs",["salchichas","salchicha","sausages","hot dogs","hot dog"]],
+["tocino","Tocineta / tocino","Bacon","meat","bacon",["tocineta","tocino","bacon"]],
+["queso-crema","Queso crema","Cream cheese","dairy","cream cheese",["queso crema","cream cheese"]],
+["crema-agria","Crema agria","Sour cream","dairy","sour cream",["crema agria","sour cream"]],
+["queso-cheddar","Queso amarillo (cheddar)","Cheddar cheese","dairy","cheddar cheese",["queso amarillo","queso cheddar","cheddar"]],
+["pan-sandwich","Pan de sándwich","Sandwich bread","bakery","sandwich bread",["pan de sandwich","pan de molde","sandwich bread"]],
+["pan-perro","Pan de perro caliente","Hot dog buns","bakery","hot dog buns",["pan de perro caliente","hot dog buns","hot dog bun"]],
+["pan-hamburguesa","Pan de hamburguesa","Burger buns","bakery","burger buns",["pan de hamburguesa","burger buns","burger bun"]],
+["frijoles","Frijoles en lata","Canned beans","pantry","canned beans",["frijoles","beans"]],
+["garbanzos","Garbanzos en lata","Canned chickpeas","pantry","canned chickpeas",["garbanzos","chickpeas"]],
+["tomate","Tomates","Tomatoes","produce","tomatoes",["tomates","tomate","tomatoes","tomato"]],
+["pimenton","Pimentón","Bell pepper","produce","bell pepper",["pimenton","bell pepper"]],
+["lechuga","Lechuga","Lettuce","produce","lettuce",["lechuga","lettuce"]],
+["naranja","Naranjas / jugo de naranja","Oranges / orange juice","produce","oranges",["jugo de naranja","orange juice","naranjas","naranja","oranges","orange"]],
+["salsa-bbq","Salsa BBQ","BBQ sauce","pantry","bbq sauce",["salsa bbq","bbq sauce"]],
+["ketchup","Kétchup","Ketchup","pantry","ketchup",["ketchup","kétchup"]],
+["salsa-inglesa","Salsa inglesa","Worcestershire sauce","pantry","worcestershire sauce",["salsa inglesa","worcestershire"]],
+["curry","Curry en polvo","Curry powder","pantry","curry powder",["curry"]],
+["pasta-corta","Pasta corta (macarrones/penne)","Short pasta (macaroni/penne)","pantry","penne pasta",["macarrones","penne","pasta corta","macaroni","fideos","noodles"]],
 ["leche-condensada","Leche condensada","Sweetened condensed milk","pantry","sweetened condensed milk",["leche condensada","condensed milk"]],
 ["leche-evaporada","Leche evaporada","Evaporated milk","pantry","evaporated milk",["leche evaporada","evaporated milk"]],
 ["crema-leche","Crema de leche","Heavy cream","dairy","heavy cream",["crema de leche","heavy cream"]],
@@ -1076,8 +1035,285 @@ function ingredientesEfectivos(r) {
   return salida;
 }
 
+
+/* ---------- MI SEMANA (módulo aparte): almuerzo + cena, lunes a domingo ---------- */
+function lunesDe(fecha) {
+  const d = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  const dia = (d.getDay() + 6) % 7; // lunes = 0
+  d.setDate(d.getDate() - dia);
+  return d;
+}
+function claveFecha(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+}
+function lunesVisible() {
+  const l = lunesDe(new Date());
+  l.setDate(l.getDate() + semanaOffset * 7);
+  return l;
+}
+function slotVacio() { return { id: null, bloqueado: false }; }
+function diaVacio() { return { almuerzo: slotVacio(), cena: slotVacio() }; }
+function migrarDia(dia) {
+  if (!dia || typeof dia !== "object") return diaVacio();
+  if (dia.almuerzo && dia.cena && typeof dia.almuerzo === "object" && typeof dia.cena === "object") {
+    if (typeof dia.almuerzo.bloqueado !== "boolean") dia.almuerzo.bloqueado = false;
+    if (typeof dia.cena.bloqueado !== "boolean") dia.cena.bloqueado = false;
+    return dia;
+  }
+  // v4: {entrante, principal, postre, bloqueado} -> el principal pasa a la cena.
+  const nuevo = diaVacio();
+  if (dia.principal) nuevo.cena.id = dia.principal;
+  if (dia.bloqueado) nuevo.cena.bloqueado = true;
+  if (dia.entrante || dia.postre) nuevo._legacy = { entrante: dia.entrante || null, postre: dia.postre || null };
+  return nuevo;
+}
+function planSemana() {
+  const clave = claveFecha(lunesVisible());
+  if (!planesSemana[clave]) {
+    planesSemana[clave] = {
+      porciones: 5,
+      dias: [diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio()],
+      marcados: {}, tengo: {}
+    };
+  }
+  const plan = planesSemana[clave];
+  if (!Array.isArray(plan.dias) || plan.dias.length !== 7) {
+    plan.dias = [diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio(), diaVacio()];
+  }
+  plan.dias = plan.dias.map(migrarDia);
+  if (!plan.marcados) plan.marcados = {};
+  if (!plan.tengo) plan.tengo = {};
+  if (!plan.porciones) plan.porciones = 5;
+  return plan;
+}
+function guardarSemana() { guardar("ctm_semanas", planesSemana); }
+function fechaDia(i) {
+  const d = lunesVisible();
+  d.setDate(d.getDate() + i);
+  return d;
+}
+function nombreDia(i) {
+  return fechaDia(i).toLocaleDateString(idioma === "en" ? "en-US" : "es", { weekday: "long" });
+}
+function fechaCorta(d) {
+  return d.toLocaleDateString(idioma === "en" ? "en-US" : "es", { day: "numeric", month: "short" });
+}
+function comidasCargadas(plan) {
+  let n = 0;
+  plan.dias.forEach(function (dia) {
+    ["almuerzo", "cena"].forEach(function (comida) {
+      if (dia[comida].id && recetaPorId(dia[comida].id)) n++;
+    });
+  });
+  return n;
+}
+function idsUsadosSemana(plan, exceptoDia, exceptoComida) {
+  const usados = [];
+  plan.dias.forEach(function (dia, i) {
+    ["almuerzo", "cena"].forEach(function (comida) {
+      if (i === exceptoDia && comida === exceptoComida) return;
+      if (dia[comida].id) usados.push(dia[comida].id);
+    });
+  });
+  return usados;
+}
+function slotSemanaHTML(diaIdx, comida) {
+  const plan = planSemana();
+  const slot = plan.dias[diaIdx][comida];
+  const r = slot.id ? recetaPorId(slot.id) : null;
+  let html = "<div class='semana-slot semana-slot-" + comida + (r ? " cargado" : " vacio") +
+    (slot.bloqueado ? " slot-bloqueado" : "") + "'>" +
+    "<p class='tarjeta-cat'>" + (comida === "almuerzo" ? "☀️ " : "🌙 ") + escapar(comidaTexto(comida)) + "</p>";
+  if (r) {
+    html += "<p class='semana-plato'><strong>" + escapar(nombreReceta(r)) + "</strong>" +
+      " <span class='hint'>⏱️ " + r.tiempo + " " + t("min") + "</span></p>";
+  } else {
+    html += "<p class='semana-plato hint'>" + t("dayEmpty") + "</p>";
+  }
+  html += "<div class='semana-slot-acciones'>" +
+    "<button class='btn btn-mini' type='button' data-semana-inventar='" + diaIdx + "' data-comida='" + comida + "'" +
+    (slot.bloqueado ? " disabled" : "") + ">" + t("inventDay") + "</button>" +
+    "<button class='btn btn-mini' type='button' data-semana-elegir='" + diaIdx + "' data-comida='" + comida + "'" +
+    (slot.bloqueado ? " disabled" : "") + ">" + t("chooseRecipe") + "</button>" +
+    (r ? "<button class='btn btn-mini' type='button' data-accion='ver' data-receta='" + r.id + "'>" + t("verReceta") + "</button>" +
+      "<button class='btn btn-mini' type='button' data-semana-quitar='" + diaIdx + "' data-comida='" + comida + "'" +
+      (slot.bloqueado ? " disabled" : "") + ">" + t("removeDish") + "</button>" : "") +
+    "<button class='btn btn-mini" + (slot.bloqueado ? " btn-lock-on" : "") +
+    "' type='button' data-semana-bloquear='" + diaIdx + "' data-comida='" + comida +
+    "' aria-pressed='" + slot.bloqueado + "'>" +
+    (slot.bloqueado ? t("slotLocked") : t("lockSlot")) + "</button>" +
+    "</div></div>";
+  return html;
+}
+function pintarPorciones(contSel, plan) {
+  const cont = $(contSel);
+  if (!cont) return;
+  cont.innerHTML = [2, 4, 5, 6].map(function (n) {
+    const activo = plan.porciones === n;
+    return "<button type='button' class='chip" + (activo ? " chip-activo" : "") +
+      "' data-porciones='" + n + "' aria-pressed='" + activo + "'>🍽️ " + n + " " + t("people") + "</button>";
+  }).join("");
+}
+function pintarSemana() {
+  const contDias = $("#semana-dias");
+  if (!contDias) return;
+  const plan = planSemana();
+  $("#semana-rango").textContent = t("weekOf") + " " + fechaCorta(lunesVisible()) + " – " + fechaCorta(fechaDia(6));
+  pintarPorciones("#semana-porciones", plan);
+  const cargadas = comidasCargadas(plan);
+  $("#semana-progreso-texto").textContent = t("weekProgress")(cargadas, 14) +
+    (cargadas === 14 ? " · " + t("weekComplete") : "");
+  $("#semana-progreso-barra").style.width = Math.round((cargadas / 14) * 100) + "%";
+  const btnCompras = $("#btn-ir-compras");
+  if (btnCompras) btnCompras.classList.toggle("btn-lista-lista", cargadas === 14);
+  contDias.innerHTML = plan.dias.map(function (dia, i) {
+    const nDia = ["almuerzo", "cena"].filter(function (c) {
+      return dia[c].id && recetaPorId(dia[c].id);
+    }).length;
+    const hoy = claveFecha(fechaDia(i)) === claveFecha(new Date());
+    return "<article class='semana-dia" + (nDia === 2 ? " dia-cargado" : " dia-falta") +
+      (hoy ? " dia-hoy" : "") + "' data-dia='" + i + "'>" +
+      "<div class='semana-dia-cabecera'><h3>" + escapar(nombreDia(i)) +
+      " <span class='hint'>" + fechaCorta(fechaDia(i)) + "</span></h3>" +
+      "<span class='semana-estado'>" + (nDia === 2 ? "✅ " + t("weekProgress")(2, 2) : "⚠️ " + t("weekProgress")(nDia, 2)) + "</span></div>" +
+      slotSemanaHTML(i, "almuerzo") +
+      slotSemanaHTML(i, "cena") +
+      "</article>";
+  }).join("");
+}
+function despuesDeCambiarSemana(diaIdx) {
+  guardarSemana();
+  pintarSemana();
+  pintarCompras();
+  if (diaIdx !== undefined && diaIdx !== null) {
+    animar(document.querySelector(".semana-dia[data-dia='" + diaIdx + "']"), "pop-entra", 600);
+  }
+}
+function poolParaSlot(comida, usados) {
+  let p = poolPrincipal(comida, filtrosHoy, baseHoy).filter(function (r) { return !usados.includes(r.id); });
+  if (!p.length) p = poolPrincipal(comida, new Set(), "todas").filter(function (r) { return !usados.includes(r.id); });
+  if (!p.length) p = poolPrincipal(comida, new Set(), "todas");
+  if (!p.length) p = principales();
+  return p;
+}
+function inventarParaSlot(diaIdx, comida) {
+  const plan = planSemana();
+  const slot = plan.dias[diaIdx][comida];
+  if (slot.bloqueado) return;
+  const p = poolParaSlot(comida, idsUsadosSemana(plan, diaIdx, comida));
+  let nueva = alAzar(p);
+  let intentos = 0;
+  while (p.length > 1 && nueva.id === slot.id && intentos < 8) { nueva = alAzar(p); intentos++; }
+  slot.id = nueva.id;
+  despuesDeCambiarSemana(diaIdx);
+}
+function elegirParaSlot(diaIdx, comida) {
+  const favs = idsFavoritos().map(recetaPorId).filter(function (r) { return r && sirvePara(r, comida); });
+  const propias = recetasPropias.filter(function (r) {
+    return (!r.categoria || r.categoria === "principal") && sirvePara(r, comida);
+  });
+  const catalogo = RECETAS.filter(function (r) { return r.categoria === "principal" && sirvePara(r, comida); });
+  const botonReceta = function (r) {
+    return "<button class='btn semana-elegir-btn' type='button' data-semana-asignar='" + r.id +
+      "' data-dia='" + diaIdx + "' data-comida='" + comida + "' data-nombre='" +
+      escapar(normalizarTexto(nombreReceta(r) + " " + r.nombre)) + "'><span><strong>" + escapar(nombreReceta(r)) +
+      "</strong> <span class='hint'>⏱️ " + r.tiempo + " " + t("min") + " · " +
+      escapar(baseTexto(baseDe(r))) + "</span></span></button>";
+  };
+  abrirOverlay(
+    "<p class='tarjeta-cat'>" + (comida === "almuerzo" ? "☀️ " : "🌙 ") + escapar(comidaTexto(comida)) + "</p>" +
+    "<h2 id='overlay-titulo'>" + t("chooseFor") + " " + escapar(nombreDia(diaIdx)) + "</h2>" +
+    "<div class='row no-tengo-row'><input id='elegir-buscar' type='search' placeholder='" +
+    escapar(t("buscarEnListaPh")) + "'></div>" +
+    "<h3>⭐ " + t("fromFavorites") + "</h3>" +
+    (favs.length ? favs.map(botonReceta).join("") : "<p class='hint'>" + t("noFavsDish") + "</p>") +
+    (propias.length ? "<h3>👩‍🍳 " + t("fromHome") + "</h3>" + propias.map(botonReceta).join("") : "") +
+    "<h3>📖 " + t("fromCatalog") + "</h3>" + catalogo.map(botonReceta).join("")
+  );
+  const buscar = $("#elegir-buscar");
+  if (buscar) buscar.addEventListener("input", function () {
+    const q = normalizarTexto(buscar.value.trim());
+    document.querySelectorAll("#overlay-contenido .semana-elegir-btn").forEach(function (btn) {
+      btn.style.display = !q || (btn.getAttribute("data-nombre") || "").includes(q) ? "" : "none";
+    });
+  });
+}
+function completarSemana() {
+  const plan = planSemana();
+  if (comidasCargadas(plan) === 14) { aviso("#semana-aviso", t("weekAlreadyFull")); return; }
+  plan.dias.forEach(function (dia, i) {
+    ["almuerzo", "cena"].forEach(function (comida) {
+      const slot = dia[comida];
+      if (slot.bloqueado || (slot.id && recetaPorId(slot.id))) return;
+      const p = poolParaSlot(comida, idsUsadosSemana(plan, i, comida));
+      slot.id = alAzar(p).id;
+    });
+  });
+  guardarSemana();
+  pintarSemana();
+  pintarCompras();
+  document.querySelectorAll(".semana-dia").forEach(function (el, i) {
+    el.style.animationDelay = (i * 80) + "ms";
+    animar(el, "pop-entra", 700);
+    setTimeout(function () { el.style.animationDelay = ""; }, 720);
+  });
+  aviso("#semana-aviso", t("weekFilled"));
+  mostrarToast(t("weekFilled"));
+}
+function agregarASemana(recetaId) {
+  const r = recetaPorId(recetaId);
+  if (!r) return;
+  const plan = planSemana();
+  let html = "<p class='tarjeta-cat'>📅 " + escapar(nombreReceta(r)) + "</p>" +
+    "<h2 id='overlay-titulo'>" + t("addToWeekTitle") + "</h2>" +
+    "<p class='hint'>" + t("addToWeekHint") + " " + t("weekOf") + " " +
+    fechaCorta(lunesVisible()) + " – " + fechaCorta(fechaDia(6)) + ".</p>";
+  for (let i = 0; i < 7; i++) {
+    html += "<h3 class='semana-elegir-dia'>" + escapar(nombreDia(i)) + " <span class='hint'>" +
+      fechaCorta(fechaDia(i)) + "</span></h3><div class='row'>";
+    ["almuerzo", "cena"].forEach(function (comida) {
+      const slot = plan.dias[i][comida];
+      const actual = slot.id && recetaPorId(slot.id) ? nombreReceta(recetaPorId(slot.id)) : t("dayEmpty");
+      html += "<button class='btn semana-elegir-btn semana-elegir-mitad' type='button' data-semana-enviar='" +
+        recetaId + "' data-dia='" + i + "' data-comida='" + comida + "'" +
+        (slot.bloqueado ? " disabled" : "") + "><span><strong>" +
+        (comida === "almuerzo" ? "☀️ " : "🌙 ") + escapar(comidaTexto(comida)) + "</strong>" +
+        " <span class='hint'>" + escapar(actual) + (slot.bloqueado ? " · " + t("slotLocked") : "") +
+        "</span></span></button>";
+    });
+    html += "</div>";
+  }
+  abrirOverlay(html);
+}
+
+/* ---------- COMPRAS: lista consolidada para un solo Walmart ---------- */
+function ingredientesEfectivos(r) {
+  const salida = [];
+  r.ingredientes.forEach(function (original, idx) {
+    const rep = reemplazos[r.id + "|" + idx];
+    const entrada = rep && typeof SUSTITUCIONES !== "undefined"
+      ? SUSTITUCIONES.find(function (e) { return e[0] === rep.sustitucion; }) : null;
+    if (entrada && entrada[4][rep.opcion]) {
+      const opcionEs = entrada[4][rep.opcion][0];
+      opcionEs.split(/\s+\+\s+/).forEach(function (parte) {
+        const p = parsearCantidad(parte);
+        if (p.cantidad !== null) {
+          salida.push({ texto: parte, cantidad: p.cantidad, unidad: p.unidad, opcional: p.opcional });
+        } else {
+          const po = parsearCantidad(original);
+          salida.push({ texto: parte, cantidad: po.cantidad, unidad: po.unidad, opcional: po.opcional });
+        }
+      });
+    } else {
+      const p = parsearCantidad(original);
+      salida.push({ texto: original, cantidad: p.cantidad, unidad: p.unidad, opcional: p.opcional });
+    }
+  });
+  return salida;
+}
 function construirListaSemana(plan) {
-  const mapa = {}; // clave -> item
+  const mapa = {};
   let haySinEscalar = false;
   const agregar = function (clave, nombreEs, nombreEn, dept, busqueda, familia, valor, sinEscalar, opcional, plato) {
     if (!mapa[clave]) {
@@ -1093,19 +1329,18 @@ function construirListaSemana(plan) {
     if (plato && !it.platos.includes(plato)) it.platos.push(plato);
   };
   plan.dias.forEach(function (dia) {
-    ["entrante", "principal", "postre"].forEach(function (cat) {
-      const r = dia[cat] ? recetaPorId(dia[cat]) : null;
+    ["almuerzo", "cena"].forEach(function (comida) {
+      const r = dia[comida].id ? recetaPorId(dia[comida].id) : null;
       if (!r) return;
       const factor = plan.porciones / (r.porciones || 4);
       ingredientesEfectivos(r).forEach(function (ing) {
         const norm = normalizarTexto(ing.texto);
-        if (/\bagua\b/.test(norm) && !/leche|caldo/.test(norm) && ing.cantidad !== null) return; // agua no se compra
+        if (/\bagua\b/.test(norm) && !/leche|caldo/.test(norm) && ing.cantidad !== null) return;
         if (norm.startsWith("ingredientes que pide")) {
           agregar("segun-caja", "Huevos y aceite según la caja", "Eggs and oil per the box",
             "dairy", "eggs", null, null, true, false, nombreReceta(r));
           return;
         }
-        // "Sal y ajo al gusto" / "Sal, pimienta y aceite para freír": separar básicos
         if (ing.cantidad === null && /sal/.test(norm) && /(ajo|pimienta|aceite)/.test(norm)) {
           ["sal", "ajo", "pimienta", "aceite"].forEach(function (k) {
             if (norm.includes(k)) {
@@ -1152,18 +1387,27 @@ function cantidadItemTexto(it) {
   return txt;
 }
 function nombreItem(it) { return idioma === "en" ? it.en : it.es; }
-
-function pintarListaSemana() {
-  const cont = $("#semana-lista-wrap");
+function pintarCompras() {
+  const cont = $("#compras-lista-wrap");
   if (!cont) return;
   const plan = planSemana();
-  const cargados = diasCargados(plan);
-  if (!cargados) { cont.innerHTML = ""; return; }
+  pintarPorciones("#compras-porciones", plan);
+  const cargadas = comidasCargadas(plan);
+  const texto = $("#compras-progreso-texto");
+  if (texto) texto.textContent = t("weekProgress")(cargadas, 14) +
+    (cargadas === 14 ? " · " + t("weekComplete") : "");
+  const barra = $("#compras-progreso-barra");
+  if (barra) barra.style.width = Math.round((cargadas / 14) * 100) + "%";
+  if (!cargadas) {
+    cont.innerHTML = "<p class='hint'>" + t("weekListEmpty") + "</p>";
+    aviso("#compras-aviso", "");
+    return;
+  }
   const lista = construirListaSemana(plan);
   let html = "<div class='semana-lista' id='semana-lista'>" +
     "<h3>" + t("weekListTitle") + "</h3>" +
-    "<p class='hint'>" + t("servingsFor")(plan.porciones) + " " + t("weekListHint") + "</p>";
-  if (cargados < 7) html += "<p class='aviso'>" + t("weekListPartial")(7 - cargados) + "</p>";
+    "<p class='hint'>" + t("servingsFor")(plan.porciones) + "</p>";
+  if (cargadas < 14) html += "<p class='aviso'>" + t("weekListPartial")(14 - cargadas) + "</p>";
   let deptActual = null;
   lista.items.forEach(function (it) {
     if (it.dept !== deptActual) {
@@ -1206,9 +1450,7 @@ function pintarListaSemana() {
 function textoListaSemana() {
   const plan = planSemana();
   const lista = construirListaSemana(plan);
-  const lunes = lunesVisible();
-  const domingo = fechaDia(6);
-  const rango = fechaCorta(lunes) + " – " + fechaCorta(domingo);
+  const rango = fechaCorta(lunesVisible()) + " – " + fechaCorta(fechaDia(6));
   let lineas = [t("listHeader")(rango, plan.porciones), ""];
   let deptActual = null;
   lista.items.forEach(function (it) {
@@ -1221,7 +1463,7 @@ function textoListaSemana() {
       (it.opcional ? " (" + t("optionalIng") + ")" : "") +
       " [" + t("searchTerm") + " " + it.busqueda + "]");
   });
-  if (diasCargados(plan) < 7) lineas.push("", t("weekListPartial")(7 - diasCargados(plan)));
+  if (comidasCargadas(plan) < 14) lineas.push("", t("weekListPartial")(14 - comidasCargadas(plan)));
   if (lista.haySinEscalar) lineas.push("", "⚠️ " + t("unscaledNote"));
   return lineas.join("\n");
 }
@@ -1234,270 +1476,63 @@ async function copiarListaSemana(compartir) {
   try {
     await navigator.clipboard.writeText(texto);
     mostrarToast(t("weekListCopied"));
-    aviso("#semana-aviso", t("weekListCopied"));
+    aviso("#compras-aviso", t("weekListCopied"));
   } catch (e) {
-    aviso("#semana-aviso", t("listaNoCopiada"));
+    aviso("#compras-aviso", t("listaNoCopiada"));
   }
 }
 
-/* --- Vista de la semana --- */
-function slotSemanaHTML(diaIdx, cat) {
-  const plan = planSemana();
-  const dia = plan.dias[diaIdx];
-  const r = dia[cat] ? recetaPorId(dia[cat]) : null;
-  const esPrincipal = cat === "principal";
-  let html = "<div class='semana-slot semana-slot-" + cat + (r ? " cargado" : " vacio") + "'>" +
-    "<p class='tarjeta-cat'>" + CATEGORIAS[cat].icono + " " + nombreCategoria(cat) +
-    " <span class='semana-opcional'>(" + (esPrincipal ? t("requiredMain") : t("optional")) + ")</span></p>";
-  if (r) {
-    html += "<p class='semana-plato'><strong>" + escapar(nombreReceta(r)) + "</strong>" +
-      " <span class='hint'>⏱️ " + r.tiempo + " " + t("min") + "</span></p>";
-  } else {
-    html += "<p class='semana-plato hint'>" + t("dayEmpty") + "</p>";
-  }
-  html += "<div class='semana-slot-acciones'>" +
-    "<button class='btn btn-mini' type='button' data-semana-inventar='" + diaIdx + "' data-cat='" + cat + "'" +
-    (dia.bloqueado ? " disabled" : "") + ">" + t("inventDay") + "</button>" +
-    "<button class='btn btn-mini' type='button' data-semana-elegir='" + diaIdx + "' data-cat='" + cat + "'" +
-    (dia.bloqueado ? " disabled" : "") + ">" + t("chooseRecipe") + "</button>" +
-    (r ? "<button class='btn btn-mini' type='button' data-semana-quitar='" + diaIdx + "' data-cat='" + cat + "'" +
-      (dia.bloqueado ? " disabled" : "") + ">" + t("removeDish") + "</button>" : "") +
-    "</div></div>";
-  return html;
-}
-function pintarSemana() {
-  const contDias = $("#semana-dias");
-  if (!contDias) return;
-  const plan = planSemana();
-  const lunes = lunesVisible();
-  const domingo = fechaDia(6);
-  $("#semana-rango").textContent = t("weekOf") + " " + fechaCorta(lunes) + " – " + fechaCorta(domingo);
-  $("#semana-porciones").innerHTML = [2, 4, 5, 6].map(function (n) {
-    const activo = plan.porciones === n;
-    return "<button type='button' class='chip" + (activo ? " chip-activo" : "") +
-      "' data-semana-porciones='" + n + "' aria-pressed='" + activo + "'>🍽️ " + n + " " + t("people") + "</button>";
-  }).join("");
-  const cargados = diasCargados(plan);
-  $("#semana-progreso-texto").textContent = t("weekProgress")(cargados, 7) +
-    (cargados === 7 ? " · " + t("weekComplete") : "");
-  $("#semana-progreso-barra").style.width = Math.round((cargados / 7) * 100) + "%";
-  const btnLista = $("#btn-lista-semana");
-  if (btnLista) btnLista.classList.toggle("btn-lista-lista", cargados === 7);
-  contDias.innerHTML = plan.dias.map(function (dia, i) {
-    const cargado = !!(dia.principal && recetaPorId(dia.principal));
-    const hoy = claveFecha(fechaDia(i)) === claveFecha(new Date());
-    return "<article class='semana-dia" + (cargado ? " dia-cargado" : " dia-falta") +
-      (dia.bloqueado ? " bloqueada" : "") + (hoy ? " dia-hoy" : "") + "' data-dia='" + i + "'>" +
-      "<div class='semana-dia-cabecera'><h3>" + escapar(nombreDia(i)) +
-      " <span class='hint'>" + fechaCorta(fechaDia(i)) + "</span></h3>" +
-      "<span class='semana-estado'>" + (cargado ? t("dayLoaded") : "⚠️ " + t("dayMissing")) + "</span></div>" +
-      slotSemanaHTML(i, "principal") +
-      slotSemanaHTML(i, "entrante") +
-      slotSemanaHTML(i, "postre") +
-      "<button class='btn btn-mini" + (dia.bloqueado ? " btn-lock-on" : "") +
-      "' type='button' data-semana-bloquear='" + i + "' aria-pressed='" + dia.bloqueado + "'>" +
-      (dia.bloqueado ? t("dayLocked") : t("lockDay")) + "</button>" +
-      "</article>";
-  }).join("");
-  pintarListaSemana();
-}
-function despuesDeCambiarSemana(diaIdx) {
-  guardarSemana();
-  pintarSemana();
-  if (diaIdx !== undefined && diaIdx !== null) {
-    animar(document.querySelector(".semana-dia[data-dia='" + diaIdx + "']"), "pop-entra", 600);
-  }
-}
-function inventarParaDia(diaIdx, cat) {
-  const plan = planSemana();
-  const dia = plan.dias[diaIdx];
-  if (dia.bloqueado) return;
-  let p = pool(cat);
-  if (!p.length) p = todasLasRecetas().filter(function (r) { return r.categoria === cat; });
-  if (cat === "principal") {
-    const usados = plan.dias.map(function (d, i) { return i === diaIdx ? null : d.principal; }).filter(Boolean);
-    const libres = p.filter(function (r) { return !usados.includes(r.id); });
-    if (libres.length) p = libres;
-  }
-  let nueva = alAzar(p);
-  if (p.length > 1) {
-    let intentos = 0;
-    while (nueva.id === dia[cat] && intentos < 8) { nueva = alAzar(p); intentos++; }
-  }
-  dia[cat] = nueva.id;
-  despuesDeCambiarSemana(diaIdx);
-}
-function elegirParaDia(diaIdx, cat) {
-  const favIds = [];
-  favoritos.forEach(function (f) { if (f[cat] && !favIds.includes(f[cat])) favIds.push(f[cat]); });
-  const favs = favIds.map(recetaPorId).filter(Boolean);
-  const propias = recetasPropias.filter(function (r) { return r.categoria === cat; });
-  const catalogo = RECETAS.filter(function (r) { return r.categoria === cat; });
-  const botonReceta = function (r) {
-    return "<button class='btn semana-elegir-btn' type='button' data-semana-asignar='" + r.id +
-      "' data-dia='" + diaIdx + "' data-cat='" + cat + "'><span><strong>" + escapar(nombreReceta(r)) +
-      "</strong> <span class='hint'>⏱️ " + r.tiempo + " " + t("min") + " · 🍽️ " + r.porciones + "</span></span></button>";
-  };
-  abrirOverlay(
-    "<p class='tarjeta-cat'>" + CATEGORIAS[cat].icono + " " + nombreCategoria(cat) + "</p>" +
-    "<h2 id='overlay-titulo'>" + t("chooseFor") + " " + escapar(nombreDia(diaIdx)) + "</h2>" +
-    "<h3>⭐ " + t("fromFavorites") + "</h3>" +
-    (favs.length ? favs.map(botonReceta).join("") : "<p class='hint'>" + t("noFavsDish") + "</p>") +
-    (propias.length ? "<h3>👩‍🍳 " + t("fromHome") + "</h3>" + propias.map(botonReceta).join("") : "") +
-    "<h3>📖 " + t("fromCatalog") + "</h3>" + catalogo.map(botonReceta).join("")
-  );
-}
-function completarSemana() {
-  const plan = planSemana();
-  if (diasCargados(plan) === 7) { aviso("#semana-aviso", t("weekAlreadyFull")); return; }
-  const usados = new Set(plan.dias.map(function (d) { return d.principal; }).filter(Boolean));
-  plan.dias.forEach(function (dia) {
-    if (dia.bloqueado || (dia.principal && recetaPorId(dia.principal))) return;
-    let p = pool("principal").filter(function (r) { return !usados.has(r.id); });
-    if (!p.length) p = todasLasRecetas().filter(function (r) {
-      return r.categoria === "principal" && !usados.has(r.id);
-    });
-    if (!p.length) p = todasLasRecetas().filter(function (r) { return r.categoria === "principal"; });
-    const elegida = alAzar(p);
-    dia.principal = elegida.id;
-    usados.add(elegida.id);
+/* ---------- Navegación por módulos ---------- */
+function mostrarTab(nombre) {
+  tabActiva = nombre;
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    const activa = btn.getAttribute("data-tab") === nombre;
+    btn.classList.toggle("tab-activa", activa);
+    btn.setAttribute("aria-selected", activa);
   });
-  guardarSemana();
-  pintarSemana();
-  document.querySelectorAll(".semana-dia").forEach(function (el, i) {
-    el.style.animationDelay = (i * 80) + "ms";
-    animar(el, "pop-entra", 700);
-    setTimeout(function () { el.style.animationDelay = ""; }, 720);
+  ["hoy", "semana", "recetas", "compras"].forEach(function (n) {
+    const panel = $("#tab-" + n);
+    if (!panel) return;
+    const mostrar = n === nombre;
+    panel.hidden = !mostrar;
+    if (mostrar) animar(panel, "tab-entra", 420);
   });
-  aviso("#semana-aviso", t("weekFilled"));
-  mostrarToast(t("weekFilled"));
+  if (nombre === "semana") pintarSemana();
+  if (nombre === "compras") pintarCompras();
+  if (nombre === "recetas") pintarRecetas();
+  if (nombre === "hoy") pintarIdea(false);
+  window.scrollTo({ top: 0, behavior: movimientoReducido ? "auto" : "smooth" });
 }
-function enviarMenuASemana() {
-  const botones = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
-    const plan = planSemana();
-    const dia = plan.dias[i];
-    const actualDia = dia.principal && recetaPorId(dia.principal)
-      ? escapar(nombreReceta(recetaPorId(dia.principal))) : t("dayEmpty");
-    return "<button class='btn semana-elegir-btn' type='button' data-semana-enviar='" + i + "'" +
-      (dia.bloqueado ? " disabled" : "") + "><span><strong>" + escapar(nombreDia(i)) + " " +
-      fechaCorta(fechaDia(i)) + "</strong> <span class='hint'>" + actualDia +
-      (dia.bloqueado ? " · " + t("dayLocked") : "") + "</span></span></button>";
-  }).join("");
-  abrirOverlay(
-    "<p class='tarjeta-cat'>📅 " + t("weekTitle").replace(/^📅\s*/, "") + "</p>" +
-    "<h2 id='overlay-titulo'>" + t("sendToWeekTitle") + "</h2>" +
-    "<p class='hint'>" + t("sendToWeekHint") + "</p>" + botones
-  );
-}
-function iniciarSemana() {
-  const seccion = $("#seccion-semana");
-  if (!seccion) return;
-  pintarSemana();
-  $("#semana-anterior").addEventListener("click", function () { semanaOffset--; pintarSemana(); });
-  $("#semana-siguiente").addEventListener("click", function () { semanaOffset++; pintarSemana(); });
-  $("#semana-hoy").addEventListener("click", function () { semanaOffset = 0; pintarSemana(); });
-  $("#semana-porciones").addEventListener("click", function (ev) {
-    const btn = ev.target.closest("[data-semana-porciones]");
-    if (!btn) return;
-    planSemana().porciones = Number(btn.getAttribute("data-semana-porciones"));
-    guardarSemana();
-    pintarSemana();
-    animar(document.querySelector("[data-semana-porciones='" + planSemana().porciones + "']"), "chip-pop", 450);
+function aplicarIdioma() {
+  document.documentElement.lang = idioma;
+  document.title = t("titulo");
+  document.querySelectorAll("[data-i18n]").forEach(function (el) {
+    const v = t(el.getAttribute("data-i18n"));
+    if (typeof v === "string") el.textContent = v;
   });
-  $("#btn-completar-semana").addEventListener("click", completarSemana);
-  $("#btn-lista-semana").addEventListener("click", function () {
-    pintarListaSemana();
-    const destino = $("#semana-lista") || seccion;
-    destino.scrollIntoView({ behavior: movimientoReducido ? "auto" : "smooth", block: "start" });
-    animar($("#semana-lista"), "pop-entra", 600);
-    if (diasCargados(planSemana()) < 7) {
-      aviso("#semana-aviso", t("weekListPartial")(7 - diasCargados(planSemana())));
-    } else {
-      aviso("#semana-aviso", t("weekComplete"));
+  document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+    const v = t(el.getAttribute("data-i18n-ph"));
+    if (typeof v === "string") el.placeholder = v;
+  });
+  const cerrar = $("#overlay-cerrar");
+  if (cerrar) cerrar.setAttribute("aria-label", t("cerrar"));
+  ["es", "en"].forEach(function (l) {
+    const btn = $("#lang-" + l);
+    if (btn) {
+      btn.classList.toggle("lang-activo", idioma === l);
+      btn.setAttribute("aria-pressed", idioma === l);
     }
   });
-  $("#btn-limpiar-semana").addEventListener("click", function () {
-    if (!window.confirm(t("confirmClearWeek"))) return;
-    const clave = claveFecha(lunesVisible());
-    delete planesSemana[clave];
-    guardarSemana();
-    pintarSemana();
-    aviso("#semana-aviso", t("weekCleared"));
-  });
-  $("#btn-enviar-semana").addEventListener("click", enviarMenuASemana);
-  $("#semana-dias").addEventListener("click", function (ev) {
-    const inv = ev.target.closest("[data-semana-inventar]");
-    const ele = ev.target.closest("[data-semana-elegir]");
-    const qui = ev.target.closest("[data-semana-quitar]");
-    const blo = ev.target.closest("[data-semana-bloquear]");
-    const plan = planSemana();
-    if (inv) inventarParaDia(Number(inv.getAttribute("data-semana-inventar")), inv.getAttribute("data-cat"));
-    else if (ele) elegirParaDia(Number(ele.getAttribute("data-semana-elegir")), ele.getAttribute("data-cat"));
-    else if (qui) {
-      const i = Number(qui.getAttribute("data-semana-quitar"));
-      plan.dias[i][qui.getAttribute("data-cat")] = null;
-      despuesDeCambiarSemana(i);
-    } else if (blo) {
-      const i = Number(blo.getAttribute("data-semana-bloquear"));
-      plan.dias[i].bloqueado = !plan.dias[i].bloqueado;
-      despuesDeCambiarSemana(i);
-    }
-  });
-  $("#semana-lista-wrap").addEventListener("change", function (ev) {
-    const chk = ev.target.closest("input[type=checkbox][data-semana-marcado]");
-    if (!chk) return;
-    const plan = planSemana();
-    plan.marcados[chk.getAttribute("data-semana-marcado")] = chk.checked;
-    guardarSemana();
-    const item = chk.closest(".semana-item");
-    if (item) item.classList.toggle("marcado", chk.checked);
-    const etiqueta = chk.closest(".item-lista");
-    if (etiqueta) etiqueta.classList.toggle("marcado", chk.checked);
-  });
-  $("#semana-lista-wrap").addEventListener("click", function (ev) {
-    const btn = ev.target.closest("[data-semana-tengo]");
-    if (!btn) return;
-    const plan = planSemana();
-    const clave = btn.getAttribute("data-semana-tengo");
-    plan.tengo[clave] = !plan.tengo[clave];
-    guardarSemana();
-    pintarListaSemana();
-  });
-  // Asignar desde el selector / enviar menú: vive en el overlay
-  $("#overlay-contenido").addEventListener("click", function (ev) {
-    const asg = ev.target.closest("[data-semana-asignar]");
-    const env = ev.target.closest("[data-semana-enviar]");
-    const plan = planSemana();
-    if (asg) {
-      const i = Number(asg.getAttribute("data-dia"));
-      plan.dias[i][asg.getAttribute("data-cat")] = asg.getAttribute("data-semana-asignar");
-      cerrarOverlay();
-      despuesDeCambiarSemana(i);
-      $("#seccion-semana").scrollIntoView({ behavior: movimientoReducido ? "auto" : "smooth" });
-    } else if (env) {
-      const i = Number(env.getAttribute("data-semana-enviar"));
-      if (plan.dias[i].bloqueado) return;
-      plan.dias[i].entrante = actual.entrante;
-      plan.dias[i].principal = actual.principal;
-      plan.dias[i].postre = actual.postre;
-      cerrarOverlay();
-      despuesDeCambiarSemana(i);
-      mostrarToast(t("menuSent")(nombreDia(i)));
-      $("#seccion-semana").scrollIntoView({ behavior: movimientoReducido ? "auto" : "smooth" });
-    }
-  });
+  const conteo = $("#conteo-recetas");
+  if (conteo) conteo.textContent = "🍽️ " + t("conteo")(principales().length);
+  pintarIdea(false);
+  pintarSemana();
+  pintarRecetas();
+  pintarCompras();
+  pintarEtiquetasForm();
+  pintarMisRecetas();
+  if (ultimaBusquedaNoTengo && $("#no-tengo-input")) buscarNoTengo();
 }
-
-/* ---------- Inicio ---------- */
-function menuInicial() {
-  if (actual && recetaPorId(actual.entrante) && recetaPorId(actual.principal) && recetaPorId(actual.postre)) return;
-  actual = {
-    entrante: alAzar(pool("entrante")).id,
-    principal: alAzar(pool("principal")).id,
-    postre: alAzar(pool("postre")).id
-  };
-}
-
 function iniciarIntro() {
   const intro = $("#intro");
   if (!intro || intro.style.display === "none") return;
@@ -1505,8 +1540,9 @@ function iniciarIntro() {
   const saltar = $("#intro-saltar");
   if (frase) frase.textContent = t("introFrase");
   if (saltar) saltar.textContent = t("introSaltar");
+  const cats = { almuerzo: t("introAlmuerzo"), cena: t("introCena"), sinpensar: t("introSinPensar") };
   intro.querySelectorAll("[data-intro-cat]").forEach(function (el) {
-    el.textContent = nombreCategoria(el.getAttribute("data-intro-cat"));
+    el.textContent = cats[el.getAttribute("data-intro-cat")] || el.textContent;
   });
   let terminada = false;
   const terminar = function () {
@@ -1523,10 +1559,29 @@ function iniciarIntro() {
   setTimeout(terminar, movimientoReducido ? 900 : 3000);
 }
 
+/* ---------- Inicio y eventos ---------- */
 document.addEventListener("DOMContentLoaded", function () {
   iniciarIntro();
-  menuInicial();
+  // Migración suave: planes v4 -> almuerzo/cena (principal del día pasa a cena)
+  Object.keys(planesSemana).forEach(function (clave) {
+    const guardado = semanaOffset;
+    const lunes = clave.split("-").map(Number);
+    const lunesActual = lunesDe(new Date());
+    semanaOffset = Math.round((new Date(lunes[0], lunes[1] - 1, lunes[2]) - lunesActual) / (7 * 86400000));
+    planSemana();
+    semanaOffset = guardado;
+  });
+  guardarSemana();
+  if (!ideaActual[comidaHoy] || !recetaPorId(ideaActual[comidaHoy])) {
+    const pool = poolPrincipal(comidaHoy, filtrosHoy, baseHoy);
+    if (pool.length) {
+      ideaActual[comidaHoy] = alAzar(pool).id;
+      guardar("ctm_idea_hoy", ideaActual);
+    }
+  }
   aplicarIdioma();
+  mostrarTab("hoy");
+
   ["es", "en"].forEach(function (l) {
     $("#lang-" + l).addEventListener("click", function () {
       if (idioma === l) return;
@@ -1536,112 +1591,169 @@ document.addEventListener("DOMContentLoaded", function () {
       void document.body.offsetWidth;
       document.body.classList.add("idioma-cambia");
       setTimeout(function () { document.body.classList.remove("idioma-cambia"); }, 420);
-      aviso("#menu-aviso", ""); aviso("#filtro-aviso", ""); aviso("#form-aviso", "");
       aplicarIdioma();
     });
   });
-  pintarFiltros();
-  pintarTarjetas();
-  pintarLista();
-  pintarFavoritos();
-  pintarEtiquetasForm();
-  pintarMisRecetas();
-  iniciarSemana();
 
-  $("#btn-inventar").addEventListener("click", inventarMenu);
-  $("#btn-inventar-hero").addEventListener("click", function () {
-    inventarMenu();
-    $("#tarjetas").scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-  $("#btn-favorito").addEventListener("click", guardarFavorito);
-  $("#btn-lista").addEventListener("click", function () {
-    pintarLista();
-    $("#seccion-lista").scrollIntoView({ behavior: "smooth" });
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    btn.addEventListener("click", function () { mostrarTab(btn.getAttribute("data-tab")); });
   });
 
-  $("#filtros").addEventListener("click", function (ev) {
+  // Hoy
+  document.querySelectorAll("[data-comida]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      comidaHoy = btn.getAttribute("data-comida");
+      guardar("ctm_comida_hoy", comidaHoy);
+      aviso("#hoy-aviso", "");
+      if (!ideaActual[comidaHoy] || !recetaPorId(ideaActual[comidaHoy])) pedirIdea();
+      else pintarIdea(true);
+      animar(btn, "chip-pop", 450);
+    });
+  });
+  $("#filtros-hoy").addEventListener("click", function (ev) {
     const btn = ev.target.closest("[data-filtro]");
     if (!btn) return;
     const f = btn.getAttribute("data-filtro");
-    if (filtrosActivos.has(f)) filtrosActivos.delete(f); else filtrosActivos.add(f);
-    pintarFiltros();
-    animar(document.querySelector('[data-filtro="' + f + '"]'), "chip-pop", 450);
-    pintarTarjetas();
-    const vacias = ["entrante", "principal", "postre"].filter(function (c) { return !pool(c).length; });
-    aviso("#filtro-aviso", vacias.length
-      ? t("ojoFiltros")(vacias.map(function (c) { return nombreCategoria(c).toLowerCase(); }).join(", "))
-      : "");
+    if (filtrosHoy.has(f)) filtrosHoy.delete(f); else filtrosHoy.add(f);
+    pintarIdea(false);
+    animar(document.querySelector('#filtros-hoy [data-filtro="' + f + '"]'), "chip-pop", 450);
   });
+  $("#bases-hoy").addEventListener("click", function (ev) {
+    const btn = ev.target.closest("[data-base]");
+    if (!btn) return;
+    baseHoy = btn.getAttribute("data-base");
+    pintarIdea(false);
+    animar(document.querySelector('#bases-hoy [data-base="' + baseHoy + '"]'), "chip-pop", 450);
+  });
+  $("#btn-idea").addEventListener("click", pedirIdea);
+  $("#btn-otra").addEventListener("click", pedirIdea);
 
-  $("#tarjetas").addEventListener("click", function (ev) {
+  // Acciones de plato (Hoy, Recetas, overlay, semana)
+  document.addEventListener("click", function (ev) {
     const btn = ev.target.closest("[data-accion]");
     if (!btn) return;
-    const cat = btn.getAttribute("data-cat");
+    const id = btn.getAttribute("data-receta");
     const accion = btn.getAttribute("data-accion");
-    if (accion === "cambiar") cambiarTarjeta(cat);
-    else if (accion === "bloquear") {
-      bloqueos[cat] = !bloqueos[cat];
-      pintarTarjetas();
-      animar(tarjetaEl(cat), "rebote", 520);
-      const btnCandado = document.querySelector('.tarjeta[data-cat="' + cat + '"] [data-accion="bloquear"]');
-      animar(btnCandado, "candado-pop", 480);
-    }
-    else if (accion === "ver") verReceta(cat);
-    else if (accion === "cocinar") cocinar(cat);
+    if (accion === "ver") verReceta(id);
+    else if (accion === "cocinar") cocinar(id);
+    else if (accion === "favorito") alternarFavorito(id, btn);
+    else if (accion === "semana") agregarASemana(id);
   });
 
-  $("#lista-compras").addEventListener("change", function (ev) {
-    const chk = ev.target.closest("input[type=checkbox][data-clave]");
+  // Mi semana
+  $("#semana-anterior").addEventListener("click", function () { semanaOffset--; pintarSemana(); pintarCompras(); });
+  $("#semana-siguiente").addEventListener("click", function () { semanaOffset++; pintarSemana(); pintarCompras(); });
+  $("#semana-hoy").addEventListener("click", function () { semanaOffset = 0; pintarSemana(); pintarCompras(); });
+  const alCambiarPorciones = function (ev) {
+    const btn = ev.target.closest("[data-porciones]");
+    if (!btn) return;
+    planSemana().porciones = Number(btn.getAttribute("data-porciones"));
+    guardarSemana();
+    pintarSemana();
+    pintarCompras();
+  };
+  $("#semana-porciones").addEventListener("click", alCambiarPorciones);
+  $("#compras-porciones").addEventListener("click", alCambiarPorciones);
+  $("#btn-completar-semana").addEventListener("click", completarSemana);
+  $("#btn-ir-compras").addEventListener("click", function () { mostrarTab("compras"); });
+  $("#btn-ir-semana").addEventListener("click", function () { mostrarTab("semana"); });
+  $("#btn-limpiar-semana").addEventListener("click", function () {
+    if (!window.confirm(t("confirmClearWeek"))) return;
+    delete planesSemana[claveFecha(lunesVisible())];
+    guardarSemana();
+    pintarSemana();
+    pintarCompras();
+    aviso("#semana-aviso", t("weekCleared"));
+  });
+  $("#semana-dias").addEventListener("click", function (ev) {
+    const inv = ev.target.closest("[data-semana-inventar]");
+    const ele = ev.target.closest("[data-semana-elegir]");
+    const qui = ev.target.closest("[data-semana-quitar]");
+    const blo = ev.target.closest("[data-semana-bloquear]");
+    const plan = planSemana();
+    if (inv) inventarParaSlot(Number(inv.getAttribute("data-semana-inventar")), inv.getAttribute("data-comida"));
+    else if (ele) elegirParaSlot(Number(ele.getAttribute("data-semana-elegir")), ele.getAttribute("data-comida"));
+    else if (qui) {
+      const i = Number(qui.getAttribute("data-semana-quitar"));
+      plan.dias[i][qui.getAttribute("data-comida")].id = null;
+      despuesDeCambiarSemana(i);
+    } else if (blo) {
+      const i = Number(blo.getAttribute("data-semana-bloquear"));
+      const slot = plan.dias[i][blo.getAttribute("data-comida")];
+      slot.bloqueado = !slot.bloqueado;
+      despuesDeCambiarSemana(i);
+      animar(document.querySelector(".semana-dia[data-dia='" + i + "'] .semana-slot-" +
+        blo.getAttribute("data-comida") + " .btn-lock-on"), "candado-pop", 450);
+    }
+  });
+
+  // Compras
+  $("#compras-lista-wrap").addEventListener("change", function (ev) {
+    const chk = ev.target.closest("input[type=checkbox][data-semana-marcado]");
     if (!chk) return;
-    listaMarcada[chk.getAttribute("data-clave")] = chk.checked;
-    guardar("ctm_lista_marcada", listaMarcada);
+    const plan = planSemana();
+    plan.marcados[chk.getAttribute("data-semana-marcado")] = chk.checked;
+    guardarSemana();
+    const item = chk.closest(".semana-item");
+    if (item) item.classList.toggle("marcado", chk.checked);
     const etiqueta = chk.closest(".item-lista");
     if (etiqueta) etiqueta.classList.toggle("marcado", chk.checked);
   });
-
-  $("#btn-limpiar-lista").addEventListener("click", function () {
-    listaMarcada = {};
-    guardar("ctm_lista_marcada", listaMarcada);
-    pintarLista();
+  $("#compras-lista-wrap").addEventListener("click", function (ev) {
+    const btn = ev.target.closest("[data-semana-tengo]");
+    if (!btn) return;
+    const plan = planSemana();
+    const clave = btn.getAttribute("data-semana-tengo");
+    plan.tengo[clave] = !plan.tengo[clave];
+    guardarSemana();
+    pintarCompras();
   });
 
-  $("#btn-copiar-lista").addEventListener("click", async function () {
-    const texto = itemsLista().map(function (it) {
-      return (listaMarcada[it.clave] ? "☑ " : "☐ ") + it.texto + " (" + it.plato + ")";
-    }).join("\n");
-    try {
-      await navigator.clipboard.writeText(t("listaTitulo") + "\n" + texto);
-      aviso("#menu-aviso", t("listaCopiada"));
-    } catch (e) {
-      aviso("#menu-aviso", t("listaNoCopiada"));
-    }
+  // Recetas
+  $("#buscar-recetas").addEventListener("input", function (ev) {
+    busquedaRecetas = ev.target.value;
+    pintarRecetas();
   });
-
-  $("#favoritos").addEventListener("click", function (ev) {
-    const cargar = ev.target.closest("[data-fav-cargar]");
-    const borrar = ev.target.closest("[data-fav-borrar]");
-    if (cargar) {
-      const f = favoritos[Number(cargar.getAttribute("data-fav-cargar"))];
-      if (f && recetaPorId(f.entrante) && recetaPorId(f.principal) && recetaPorId(f.postre)) {
-        actual = { entrante: f.entrante, principal: f.principal, postre: f.postre };
-        pintarTarjetas(); pintarLista();
-        ["entrante", "principal", "postre"].forEach(function (c, i) {
-          const el = tarjetaEl(c);
-          if (el) { el.style.animationDelay = (i * 90) + "ms"; animar(el, "pop-entra", 750);
-            setTimeout(function () { el.style.animationDelay = ""; }, 770); }
-        });
-        $("#tarjetas").scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        aviso("#menu-aviso", t("favSinReceta"));
-      }
+  $("#filtros-recetas").addEventListener("click", function (ev) {
+    const especial = ev.target.closest("[data-especial]");
+    const btn = ev.target.closest("[data-filtro]");
+    if (especial) {
+      if (especial.getAttribute("data-especial") === "favoritos") soloFavoritos = !soloFavoritos;
+      else soloCasa = !soloCasa;
+      pintarRecetas();
+      return;
     }
-    if (borrar) {
-      favoritos.splice(Number(borrar.getAttribute("data-fav-borrar")), 1);
-      guardar("ctm_favoritos", favoritos);
-      pintarFavoritos();
-    }
+    if (!btn) return;
+    const f = btn.getAttribute("data-filtro");
+    if (filtrosRecetas.has(f)) filtrosRecetas.delete(f); else filtrosRecetas.add(f);
+    pintarRecetas();
+    animar(document.querySelector('#filtros-recetas [data-filtro="' + f + '"]'), "chip-pop", 450);
   });
-
+  $("#bases-recetas").addEventListener("click", function (ev) {
+    const btn = ev.target.closest("[data-base]");
+    if (!btn) return;
+    baseRecetas = btn.getAttribute("data-base");
+    pintarRecetas();
+    animar(document.querySelector('#bases-recetas [data-base="' + baseRecetas + '"]'), "chip-pop", 450);
+  });
+  $("#btn-no-tengo").addEventListener("click", buscarNoTengo);
+  $("#no-tengo-input").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") buscarNoTengo();
+  });
+  $("#no-tengo-resultados").addEventListener("click", function (ev) {
+    const btn = ev.target.closest("[data-usar-hoy]");
+    if (!btn) return;
+    const r = recetaPorId(btn.getAttribute("data-usar-hoy"));
+    if (!r) return;
+    if (!sirvePara(r, comidaHoy)) {
+      comidaHoy = comidaDe(r) === "almuerzo" ? "almuerzo" : "cena";
+      guardar("ctm_comida_hoy", comidaHoy);
+    }
+    ideaActual[comidaHoy] = r.id;
+    guardar("ctm_idea_hoy", ideaActual);
+    mostrarTab("hoy");
+    pintarIdea(true);
+  });
   $("#form-receta").addEventListener("submit", function (ev) {
     ev.preventDefault();
     const datos = new FormData(ev.target);
@@ -1654,74 +1766,95 @@ document.addEventListener("DOMContentLoaded", function () {
       aviso("#form-aviso", t("formFalta"));
       return;
     }
+    const etiquetas = Array.from(ev.target.querySelectorAll("input[name=etiqueta]:checked"))
+      .map(function (i) { return i.value; });
+    const tiempo = Number(datos.get("tiempo")) || 30;
+    if (tiempo <= 30 && !etiquetas.includes("rapido")) etiquetas.push("rapido");
     const nueva = {
-      id: "propia-" + Date.now(),
-      categoria: String(datos.get("categoria")),
-      nombre: String(datos.get("nombre")).trim(),
-      tiempo: Math.max(1, Number(datos.get("tiempo")) || 30),
-      porciones: Math.max(1, Number(datos.get("porciones")) || 4),
-      dificultad: String(datos.get("dificultad")),
-      etiquetas: datos.getAll("etiqueta").map(String),
+      id: "casa-" + Date.now(),
+      categoria: "principal",
+      nombre: String(datos.get("nombre") || "").trim(),
+      tiempo: tiempo,
+      porciones: Number(datos.get("porciones")) || 4,
+      dificultad: String(datos.get("dificultad") || "Fácil"),
+      etiquetas: etiquetas,
       ingredientes: ingredientes,
       pasos: pasos,
+      comida: String(datos.get("comida") || "ambos"),
+      base: String(datos.get("base") || "otro"),
       propia: true
     };
     recetasPropias.push(nueva);
     guardar("ctm_recetas_propias", recetasPropias);
-    pintarMisRecetas();
-    pintarTarjetas();
     ev.target.reset();
+    pintarEtiquetasForm();
+    pintarMisRecetas();
+    pintarRecetas();
+    pintarIdea(false);
     aviso("#form-aviso", t("formOk")(nueva.nombre));
+    mostrarToast(t("formOk")(nueva.nombre));
   });
-
   $("#mis-recetas").addEventListener("click", function (ev) {
-    const btn = ev.target.closest("[data-propia-borrar]");
+    const btn = ev.target.closest("[data-borrar-propia]");
     if (!btn) return;
-    const id = btn.getAttribute("data-propia-borrar");
+    const id = btn.getAttribute("data-borrar-propia");
     recetasPropias = recetasPropias.filter(function (r) { return r.id !== id; });
     guardar("ctm_recetas_propias", recetasPropias);
-    // Si el menú actual usaba esa receta, se reemplaza por una del catálogo.
-    ["entrante", "principal", "postre"].forEach(function (cat) {
-      if (!recetaPorId(actual[cat])) {
-        const p = todasLasRecetas().filter(function (r) { return r.categoria === cat; });
-        actual[cat] = alAzar(p).id;
-      }
-    });
-    pintarMisRecetas(); pintarTarjetas(); pintarLista();
+    pintarMisRecetas();
+    pintarRecetas();
+    pintarIdea(false);
+    pintarSemana();
+    pintarCompras();
   });
 
+  // Overlay: sustituciones, asignar a semana, enviar plato
   $("#overlay-contenido").addEventListener("click", function (ev) {
     const sust = ev.target.closest("[data-sustituir]");
     const rev = ev.target.closest("[data-revertir]");
-    const opc = ev.target.closest("[data-opcion]");
+    const op = ev.target.closest("[data-opcion]");
     const vol = ev.target.closest("[data-volver-receta]");
-    if (sust) verSustituciones(sust.getAttribute("data-cat"), Number(sust.getAttribute("data-sustituir")), sust.getAttribute("data-volver"));
-    else if (rev) revertirReemplazo(rev.getAttribute("data-cat"), Number(rev.getAttribute("data-revertir")), rev.getAttribute("data-volver"));
-    else if (opc) aplicarReemplazo(opc.getAttribute("data-cat"), Number(opc.getAttribute("data-idx")), opc.getAttribute("data-sustitucion"), Number(opc.getAttribute("data-opcion")), opc.getAttribute("data-volver"));
-    else if (vol) { if (vol.getAttribute("data-volver-receta") === "cocina") pintarPaso(); else verReceta(vol.getAttribute("data-cat")); }
+    const asg = ev.target.closest("[data-semana-asignar]");
+    const env = ev.target.closest("[data-semana-enviar]");
+    if (sust) {
+      verSustituciones(sust.getAttribute("data-receta"), Number(sust.getAttribute("data-sustituir")),
+        sust.getAttribute("data-volver"));
+    } else if (rev) {
+      revertirReemplazo(rev.getAttribute("data-receta"), Number(rev.getAttribute("data-revertir")),
+        rev.getAttribute("data-volver"));
+    } else if (op) {
+      aplicarReemplazo(op.getAttribute("data-receta"), Number(op.getAttribute("data-idx")),
+        op.getAttribute("data-sustitucion"), Number(op.getAttribute("data-opcion")),
+        op.getAttribute("data-volver"));
+    } else if (vol) {
+      if (vol.getAttribute("data-volver-receta") === "cocina") pintarPaso();
+      else verReceta(vol.getAttribute("data-receta"));
+    } else if (asg) {
+      const i = Number(asg.getAttribute("data-dia"));
+      const comida = asg.getAttribute("data-comida");
+      const plan = planSemana();
+      if (plan.dias[i][comida].bloqueado) return;
+      plan.dias[i][comida].id = asg.getAttribute("data-semana-asignar");
+      cerrarOverlay();
+      despuesDeCambiarSemana(i);
+      mostrarTab("semana");
+    } else if (env) {
+      const i = Number(env.getAttribute("data-dia"));
+      const comida = env.getAttribute("data-comida");
+      const plan = planSemana();
+      if (plan.dias[i][comida].bloqueado) return;
+      plan.dias[i][comida].id = env.getAttribute("data-semana-enviar");
+      cerrarOverlay();
+      despuesDeCambiarSemana(i);
+      mostrarToast(t("dishSent")(nombreDia(i), comidaTexto(comida).toLowerCase()));
+      mostrarTab("semana");
+    }
   });
-
-  $("#btn-no-tengo").addEventListener("click", buscarNoTengo);
-  $("#no-tengo-input").addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter") { ev.preventDefault(); buscarNoTengo(); }
-  });
-  $("#no-tengo-resultados").addEventListener("click", function (ev) {
-    const btn = ev.target.closest("[data-usar-receta]");
-    if (!btn) return;
-    const r = recetaPorId(btn.getAttribute("data-usar-receta"));
-    if (!r) return;
-    actual[r.categoria] = r.id;
-    pintarTarjetas(); pintarLista();
-    animar(tarjetaEl(r.categoria), "flip-entra", 460);
-    $("#tarjetas").scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-
   $("#overlay-cerrar").addEventListener("click", cerrarOverlay);
   $("#overlay").addEventListener("click", function (ev) {
     if (ev.target === ev.currentTarget) cerrarOverlay();
   });
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && !$("#overlay").hidden) cerrarOverlay();
+    if (ev.key === "Escape") cerrarOverlay();
   });
 
   if ("serviceWorker" in navigator) {

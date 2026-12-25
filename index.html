@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<!-- Combina tu Menú v3: intro animada + acciones animadas -->
+<!-- Combina tu Menú v4: intro animada + acciones animadas + Mi semana / My Week (plan semanal lunes a domingo y lista de compras para Walmart) -->
 <div id="intro" class="intro" role="button" tabindex="0" aria-label="Saltar introducción / Skip intro">
   <div class="intro-destellos" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
   <div class="intro-platos" aria-hidden="true">
@@ -76,8 +76,39 @@
       <button id="btn-inventar" class="btn btn-big btn-primary" type="button" data-i18n="invent">🎲 Inventar menú</button>
       <button id="btn-favorito" class="btn btn-big" type="button" data-i18n="saveFav">⭐ Guardar favorito</button>
       <button id="btn-lista" class="btn btn-big" type="button" data-i18n="shoppingList">🛒 Lista de compras</button>
+      <button id="btn-enviar-semana" class="btn btn-big" type="button" data-i18n="sendToWeek">📅 Enviar a mi semana</button>
     </div>
     <p id="menu-aviso" class="aviso" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel semana" id="seccion-semana" aria-label="Mi semana">
+    <h2 data-i18n="weekTitle">📅 Mi semana</h2>
+    <p class="hint" data-i18n="weekHint">Planifica la comida de lunes a domingo. El plato principal es el que cuenta para completar el día; el entrante y el postre son opcionales. Cuando los 7 días estén cargados, te armamos una sola lista de compras para un solo lugar, tipo Walmart.</p>
+    <div class="semana-nav">
+      <button id="semana-anterior" class="btn" type="button" data-i18n="weekPrev">⬅️ Semana anterior</button>
+      <strong id="semana-rango" class="semana-rango"></strong>
+      <button id="semana-hoy" class="btn" type="button" data-i18n="weekToday">Esta semana</button>
+      <button id="semana-siguiente" class="btn" type="button" data-i18n="weekNext">Semana siguiente ➡️</button>
+    </div>
+    <div class="semana-controles">
+      <div>
+        <p class="semana-etiqueta" data-i18n="weekServings">Porciones por comida</p>
+        <div id="semana-porciones" class="chips" role="group" aria-label="Porciones"></div>
+      </div>
+      <div class="semana-progreso-wrap">
+        <p class="semana-etiqueta" id="semana-progreso-texto"></p>
+        <div class="progreso semana-progreso"><div id="semana-progreso-barra"></div></div>
+      </div>
+    </div>
+    <div class="row semana-acciones">
+      <button id="btn-completar-semana" class="btn btn-big" type="button" data-i18n="completeWeek">✨ Completar mi semana</button>
+      <button id="btn-lista-semana" class="btn btn-big btn-primary" type="button" data-i18n="genWeekList">🛒 Generar lista de compras</button>
+      <button id="btn-limpiar-semana" class="btn btn-big" type="button" data-i18n="clearWeek">🧹 Limpiar semana</button>
+    </div>
+    <p id="semana-aviso" class="aviso" role="status" aria-live="polite"></p>
+    <div id="semana-dias" class="semana-dias"></div>
+    <div id="semana-lista-wrap"></div>
+    <p class="hint" data-i18n="weekLocalNote">Tu plan, las porciones y los marcados se guardan en este iPad o navegador, semana por semana. Por ahora no se sincronizan entre dispositivos.</p>
   </section>
 
   <section class="panel" id="seccion-lista" aria-label="Lista de compras">

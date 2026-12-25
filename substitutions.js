@@ -183,4 +183,38 @@ const SUSTITUCIONES = [
 ["galletas",["galletas trituradas","crushed cookies"],"Galletas trituradas","Crushed cookies",[
 ["Granola","Granola","Misma cantidad. Más crocante.","Same amount. Crunchier."],
 ["Cereal triturado con una pizca de azúcar","Crushed cereal with a pinch of sugar","Misma cantidad.","Same amount."]]]
+,
+["cerdo",["chuletas de cerdo","lomo de cerdo","costillas de cerdo","pernil","cerdo","pork chops","pork loin","pork ribs","pork shoulder","pork"],"Cerdo","Pork",[
+["Pechuga o muslos de pollo","Chicken breast or thighs","Misma cantidad. Cocina un poco menos tiempo.","Same amount. Cooks a little faster."],
+["Carne molida o en trozos","Ground beef or beef chunks","Misma cantidad. Sabor más fuerte.","Same amount. Stronger flavor."]]],
+["salchicha",["salchichas","salchicha","sausages","hot dogs","hot dog"],"Salchichas","Sausages / hot dogs",[
+["Jamón en cubos","Cubed ham","Misma cantidad. Ya viene cocido: agrégalo al final.","Same amount. Already cooked: add it at the end."],
+["Pollo en cubos sazonado","Seasoned cubed chicken","Misma cantidad. Cocínalo bien antes de mezclar.","Same amount. Cook it through before mixing."]]],
+["tocino",["tocineta","tocino","bacon"],"Tocineta","Bacon",[
+["Jamón picado dorado en sartén","Chopped ham, browned in a skillet","Misma cantidad. Menos grasa, sabor parecido.","Same amount. Less fat, similar flavor."],
+["Omitirla y agregar 1 cucharada de mantequilla","Skip it and add 1 tbsp butter","Para el sabor graso de la receta.","For the rich flavor in the recipe."]]],
+["queso-crema",["queso crema","cream cheese"],"Queso crema","Cream cheese",[
+["Yogur griego espeso","Thick Greek yogurt","Misma cantidad. Más ácido y ligero.","Same amount. Tangier and lighter."],
+["Crema agria","Sour cream","Misma cantidad. Textura más suelta.","Same amount. Looser texture."]]],
+["crema-agria",["crema agria","sour cream"],"Crema agria","Sour cream",[
+["Yogur natural","Plain yogurt","Misma cantidad. Sabor muy parecido.","Same amount. Very similar flavor."],
+["Mayonesa con jugo de limón","Mayonnaise with lemon juice","Misma cantidad. Más cremosa.","Same amount. Creamier."]]],
+["queso-cheddar",["queso amarillo","queso cheddar","cheddar"],"Queso amarillo","Cheddar cheese",[
+["Queso mozzarella rallado","Shredded mozzarella","Misma cantidad. Se derrite igual de bien.","Same amount. Melts just as well."],
+["Queso fresco rallado","Shredded queso fresco","Misma cantidad. Menos salado.","Same amount. Less salty."]]],
+["salsa-bbq",["salsa bbq","bbq sauce"],"Salsa BBQ","BBQ sauce",[
+["Kétchup + azúcar morena + mostaza","Ketchup + brown sugar + mustard","Mezcla 1/2 taza de kétchup, 2 cucharadas de azúcar morena y 1 cucharadita de mostaza.","Mix 1/2 cup ketchup, 2 tbsp brown sugar and 1 tsp mustard."],
+["Salsa de tomate con miel","Tomato sauce with honey","Misma cantidad de salsa y 1 cucharada de miel.","Same amount of sauce plus 1 tbsp honey."]]],
+["ketchup",["kétchup","ketchup"],"Kétchup","Ketchup",[
+["Salsa de tomate con azúcar","Tomato sauce with sugar","Misma cantidad de salsa y 1 cucharadita de azúcar.","Same amount of sauce plus 1 tsp sugar."],
+["Salsa rosada","Pink sauce","Mayonesa con un toque de salsa de tomate.","Mayonnaise with a touch of tomato sauce."]]],
+["pan-sandwich",["pan de sándwich","pan de molde","sandwich bread","pan de perro caliente","hot dog buns","pan de hamburguesa","burger buns"],"Pan de sándwich","Sandwich bread",[
+["Tortillas de harina","Flour tortillas","Arma wraps en vez de sándwiches.","Make wraps instead of sandwiches."],
+["Pan francés partido","Split French rolls","Mismo relleno, pan más crocante.","Same filling, crustier bread."]]],
+["frijoles",["frijoles","caraotas","beans","black beans"],"Frijoles / caraotas","Beans",[
+["Lentejas cocidas","Cooked lentils","Misma cantidad. Se cocinan rápido y sin remojo.","Same amount. They cook fast with no soaking."],
+["Garbanzos en lata","Canned chickpeas","Misma cantidad, escurridos.","Same amount, drained."]]],
+["pasta-corta",["macarrones","penne","pasta corta","macaroni","fideos","noodles"],"Pasta corta","Short pasta",[
+["Espagueti partido en trozos","Spaghetti broken into pieces","Misma cantidad. Se cocina en el mismo tiempo.","Same amount. Cooks in the same time."],
+["Arroz blanco cocido","Cooked white rice","Misma cantidad ya cocido. Cambia la textura, igual de rico.","Same amount, already cooked. Different texture, just as good."]]]
 ];

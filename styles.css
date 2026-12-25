@@ -259,3 +259,62 @@ body.idioma-cambia main,body.idioma-cambia .hero-inner{animation:contenidoEntra 
   .intro-plato,.intro-titulo,.intro-frase,.intro-saltar{opacity:1}
   .intro-vapor,.intro-destellos{display:none}
 }
+
+/* ===== v4: Mi semana (plan semanal + lista Walmart) ===== */
+.semana-nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.semana-rango{font-size:1.25rem;margin:0 auto}
+.semana-controles{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;align-items:start}
+.semana-etiqueta{font-weight:800;margin:10px 0 4px}
+.semana-progreso{margin-top:16px}
+.semana-progreso>div{background:linear-gradient(90deg,var(--mostaza),var(--coral));transition:width .5s ease}
+.semana-acciones{align-items:stretch}
+#btn-lista-semana.btn-lista-lista{box-shadow:0 0 0 4px var(--mostaza),0 10px 26px rgba(228,87,46,.35);
+  animation:listaLista 1.6s ease-in-out infinite}
+@keyframes listaLista{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.semana-dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin:20px 0}
+.semana-dia{background:var(--crema);border:2px solid var(--borde);border-radius:var(--radio);
+  padding:20px;display:flex;flex-direction:column;gap:12px}
+.semana-dia.dia-falta{border-style:dashed;border-color:#e8b48a;background:#fffdf7}
+.semana-dia.dia-cargado{border-color:var(--teal);background:#f4fbf9}
+.semana-dia.dia-hoy{outline:3px solid var(--mostaza)}
+.semana-dia.bloqueada{outline:3px solid var(--mostaza)}
+.semana-dia-cabecera{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.semana-dia-cabecera h3{margin:0;font-size:1.4rem;text-transform:capitalize}
+.semana-estado{font-weight:800;font-size:.95rem}
+.dia-cargado .semana-estado{color:var(--teal)}
+.dia-falta .semana-estado{color:var(--coral-osc)}
+.semana-slot{background:#fff;border:1.5px solid var(--borde);border-radius:16px;padding:14px 16px}
+.semana-slot-principal{border-left:8px solid var(--coral)}
+.semana-slot-entrante{border-left:8px solid var(--mostaza)}
+.semana-slot-postre{border-left:8px solid var(--teal)}
+.semana-slot.vacio{opacity:.82}
+.semana-opcional{font-weight:600;text-transform:none;letter-spacing:0;font-size:.85em}
+.semana-plato{margin:.3em 0 .6em;font-size:1.12rem}
+.semana-slot-acciones{display:flex;gap:8px;flex-wrap:wrap}
+.semana-elegir-btn{display:flex;width:100%;text-align:left;justify-content:flex-start;margin:8px 0}
+.semana-lista{border-top:3px solid var(--borde);margin-top:24px;padding-top:18px}
+.lista-dept{margin:22px 0 4px;font-size:1.3rem;color:var(--coral-osc)}
+.semana-item{display:flex;justify-content:space-between;gap:14px;align-items:center;
+  border-bottom:1px solid var(--borde);padding:6px 0;flex-wrap:wrap}
+.semana-item .item-lista{border-bottom:none;flex:1;min-width:260px}
+.semana-item.tengo{opacity:.55}
+.semana-item.tengo .semana-cantidad{text-decoration:line-through}
+.semana-cantidad{font-weight:800;color:var(--teal);font-size:1.08rem}
+.semana-item-acciones{display:flex;gap:8px;flex-wrap:wrap}
+.btn-walmart{background:#0071ce;border-color:#0071ce;color:#fff}
+.btn-walmart:hover{background:#005ea8}
+@media (max-width:900px){
+  .semana-controles{grid-template-columns:1fr}
+  .semana-dias{grid-template-columns:1fr}
+  .semana-rango{margin:0;width:100%;text-align:center;order:-1}
+}
+@media print{
+  body>*{display:none!important}
+  main{display:block!important;max-width:none;padding:0}
+  main>*{display:none!important}
+  #seccion-semana{display:block!important;border:none;box-shadow:none;padding:0;margin:0}
+  #seccion-semana>*{display:none!important}
+  #semana-lista-wrap{display:block!important}
+  .semana-item-acciones,.semana-lista .row{display:none!important}
+  .semana-item{break-inside:avoid}
+}

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Combina tu Menú — Inventa tu menú de hoy</title>
-<meta name="description" content="Combina entrante, plato principal y postre. Miles de menús, recetas paso a paso y lista de compras, pensado para cocinar en familia.">
+<title>Combina tu Menú — ¿Qué cocinamos hoy?</title>
+<meta name="description" content="Ideas simples de plato principal para almuerzo y cena, plan de lunes a domingo y lista de compras para un solo lugar, tipo Walmart.">
 <meta name="theme-color" content="#e4572e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -16,13 +16,13 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<!-- Combina tu Menú v4: intro animada + acciones animadas + Mi semana / My Week (plan semanal lunes a domingo y lista de compras para Walmart) -->
+<!-- Combina tu Menú v5: módulos aparte (Hoy / Mi semana / Recetas / Compras), enfoque total en plato principal para almuerzo y cena -->
 <div id="intro" class="intro" role="button" tabindex="0" aria-label="Saltar introducción / Skip intro">
   <div class="intro-destellos" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
   <div class="intro-platos" aria-hidden="true">
-    <div class="intro-plato intro-plato-1"><span class="intro-vapor">〰️</span><span class="intro-emoji">🥟</span><small data-intro-cat="entrante">Entrante</small></div>
-    <div class="intro-plato intro-plato-2"><span class="intro-vapor">〰️</span><span class="intro-emoji">🍗</span><small data-intro-cat="principal">Plato principal</small></div>
-    <div class="intro-plato intro-plato-3"><span class="intro-vapor">〰️</span><span class="intro-emoji">🍮</span><small data-intro-cat="postre">Postre</small></div>
+    <div class="intro-plato intro-plato-1"><span class="intro-vapor">〰️</span><span class="intro-emoji">🍗</span><small data-intro-cat="almuerzo">Almuerzo</small></div>
+    <div class="intro-plato intro-plato-2"><span class="intro-vapor">〰️</span><span class="intro-emoji">🍝</span><small data-intro-cat="cena">Cena</small></div>
+    <div class="intro-plato intro-plato-3"><span class="intro-vapor">〰️</span><span class="intro-emoji">🌮</span><small data-intro-cat="sinpensar">Sin pensar</small></div>
   </div>
   <h1 class="intro-titulo">Combina tu Menú</h1>
   <p class="intro-frase" id="intro-frase">¿Qué cocinamos hoy?</p>
@@ -35,9 +35,9 @@
     if (sessionStorage.getItem("ctm_intro_vista")) { intro.style.display = "none"; return; }
     var idiomaGuardado = JSON.parse(localStorage.getItem("ctm_idioma") || '"es"');
     if (idiomaGuardado === "en") {
-      document.getElementById("intro-frase").textContent = "What's for dinner?";
+      document.getElementById("intro-frase").textContent = "What's for lunch or dinner?";
       document.getElementById("intro-saltar").textContent = "Tap to skip";
-      var cats = { entrante: "Starter", principal: "Main course", postre: "Dessert" };
+      var cats = { almuerzo: "Lunch", cena: "Dinner", sinpensar: "No thinking" };
       intro.querySelectorAll("[data-intro-cat]").forEach(function (el) {
         el.textContent = cats[el.getAttribute("data-intro-cat")];
       });
@@ -45,141 +45,175 @@
   } catch (e) { /* la intro igual se puede saltar con un toque */ }
 })();
 </script>
-<header class="hero">
+
+<header class="hero hero-compacta">
   <div class="hero-inner">
     <div class="lang-switch" role="group" aria-label="Idioma / Language">
       <button type="button" id="lang-es" class="lang-btn">ES</button>
       <button type="button" id="lang-en" class="lang-btn">EN</button>
     </div>
-    <p class="eyebrow" data-i18n="eyebrow">🍽️ Tu libro de menús, ahora digital</p>
+    <p class="eyebrow" data-i18n="eyebrow">🍽️ Almuerzo y cena sin pensar</p>
     <h1>Combina tu Menú</h1>
-    <p class="hero-sub" data-i18n="heroSub">Entrante + plato principal + postre. Gira las tarjetas, bloquea lo que te guste y cocina paso a paso, sin pelear con la pregunta de todos los días: ¿qué cocinamos hoy?</p>
-    <div class="hero-actions">
-      <button id="btn-inventar-hero" class="btn btn-big btn-primary" type="button" data-i18n="invent">🎲 Inventar menú</button>
-      <a class="btn btn-big btn-ghost" href="#instalar" data-i18n="installBtn">📲 Instalar en el iPad</a>
-    </div>
-    <p class="hero-note" id="combo-count"></p>
+    <p class="hero-sub" data-i18n="heroSub">Un solo plato principal, simple y fácil, para resolver el almuerzo o la cena. Pide una idea, planifica tu semana y compra todo en un solo lugar.</p>
+    <p class="hero-note" id="conteo-recetas"></p>
   </div>
 </header>
 
+<nav class="tabs" role="tablist" aria-label="Secciones">
+  <button type="button" class="tab tab-activa" role="tab" aria-selected="true" data-tab="hoy" data-i18n="tabHoy">☀️ Hoy</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" data-tab="semana" data-i18n="tabSemana">📅 Mi semana</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" data-tab="recetas" data-i18n="tabRecetas">📖 Recetas</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" data-tab="compras" data-i18n="tabCompras">🛒 Compras</button>
+</nav>
+
 <main>
-  <section aria-label="Filtros" class="panel">
-    <h2 data-i18n="filtersTitle">¿Cómo lo quieres hoy?</h2>
-    <p class="hint" data-i18n="filtersHint">Toca uno o varios filtros. Si una categoría se queda sin recetas con esa mezcla, te avisamos y no cambiamos tu tarjeta.</p>
-    <div id="filtros" class="chips" role="group" aria-label="Filtros de recetas"></div>
-    <p id="filtro-aviso" class="aviso" role="status" aria-live="polite"></p>
-  </section>
-
-  <section aria-label="Combinador de menú">
-    <div id="tarjetas" class="tarjetas"></div>
-    <div class="acciones-menu">
-      <button id="btn-inventar" class="btn btn-big btn-primary" type="button" data-i18n="invent">🎲 Inventar menú</button>
-      <button id="btn-favorito" class="btn btn-big" type="button" data-i18n="saveFav">⭐ Guardar favorito</button>
-      <button id="btn-lista" class="btn btn-big" type="button" data-i18n="shoppingList">🛒 Lista de compras</button>
-      <button id="btn-enviar-semana" class="btn btn-big" type="button" data-i18n="sendToWeek">📅 Enviar a mi semana</button>
-    </div>
-    <p id="menu-aviso" class="aviso" role="status" aria-live="polite"></p>
-  </section>
-
-  <section class="panel semana" id="seccion-semana" aria-label="Mi semana">
-    <h2 data-i18n="weekTitle">📅 Mi semana</h2>
-    <p class="hint" data-i18n="weekHint">Planifica la comida de lunes a domingo. El plato principal es el que cuenta para completar el día; el entrante y el postre son opcionales. Cuando los 7 días estén cargados, te armamos una sola lista de compras para un solo lugar, tipo Walmart.</p>
-    <div class="semana-nav">
-      <button id="semana-anterior" class="btn" type="button" data-i18n="weekPrev">⬅️ Semana anterior</button>
-      <strong id="semana-rango" class="semana-rango"></strong>
-      <button id="semana-hoy" class="btn" type="button" data-i18n="weekToday">Esta semana</button>
-      <button id="semana-siguiente" class="btn" type="button" data-i18n="weekNext">Semana siguiente ➡️</button>
-    </div>
-    <div class="semana-controles">
-      <div>
-        <p class="semana-etiqueta" data-i18n="weekServings">Porciones por comida</p>
-        <div id="semana-porciones" class="chips" role="group" aria-label="Porciones"></div>
+  <!-- ===== HOY ===== -->
+  <section id="tab-hoy" class="tab-panel" role="tabpanel" aria-label="Hoy">
+    <div class="panel">
+      <h2 data-i18n="hoyTitle">¿Qué cocinamos?</h2>
+      <div class="comida-selector" role="group" aria-label="Almuerzo o cena">
+        <button type="button" id="comida-almuerzo" class="comida-btn" data-comida="almuerzo" data-i18n="almuerzo">☀️ Almuerzo</button>
+        <button type="button" id="comida-cena" class="comida-btn" data-comida="cena" data-i18n="cena">🌙 Cena</button>
       </div>
-      <div class="semana-progreso-wrap">
-        <p class="semana-etiqueta" id="semana-progreso-texto"></p>
-        <div class="progreso semana-progreso"><div id="semana-progreso-barra"></div></div>
+      <p class="semana-etiqueta" data-i18n="filtersTitle">¿Cómo lo quieres?</p>
+      <div id="filtros-hoy" class="chips" role="group" aria-label="Filtros"></div>
+      <p class="semana-etiqueta" data-i18n="baseTitle">¿Con qué lo hacemos?</p>
+      <div id="bases-hoy" class="chips" role="group" aria-label="Base del plato"></div>
+      <div id="idea-hoy"></div>
+      <div class="acciones-menu">
+        <button id="btn-idea" class="btn btn-big btn-primary" type="button" data-i18n="dameIdea">🎲 Dame una idea</button>
+        <button id="btn-otra" class="btn btn-big" type="button" data-i18n="otraIdea">🔀 Otra idea</button>
+      </div>
+      <p id="hoy-aviso" class="aviso" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- ===== MI SEMANA (módulo aparte) ===== -->
+  <section id="tab-semana" class="tab-panel" role="tabpanel" aria-label="Mi semana" hidden>
+    <div class="panel semana" id="seccion-semana">
+      <h2 data-i18n="weekTitle">📅 Mi semana</h2>
+      <p class="hint" data-i18n="weekHint">Planifica almuerzo y cena de lunes a domingo: 14 comidas resueltas. Cuando esté todo cargado, tu lista de compras sale en la pestaña Compras, para un solo lugar tipo Walmart.</p>
+      <div class="semana-nav">
+        <button id="semana-anterior" class="btn" type="button" data-i18n="weekPrev">⬅️ Semana anterior</button>
+        <strong id="semana-rango" class="semana-rango"></strong>
+        <button id="semana-hoy" class="btn" type="button" data-i18n="weekToday">Esta semana</button>
+        <button id="semana-siguiente" class="btn" type="button" data-i18n="weekNext">Semana siguiente ➡️</button>
+      </div>
+      <div class="semana-controles">
+        <div>
+          <p class="semana-etiqueta" data-i18n="weekServings">Porciones por comida</p>
+          <div id="semana-porciones" class="chips" role="group" aria-label="Porciones"></div>
+        </div>
+        <div class="semana-progreso-wrap">
+          <p class="semana-etiqueta" id="semana-progreso-texto"></p>
+          <div class="progreso semana-progreso"><div id="semana-progreso-barra"></div></div>
+        </div>
+      </div>
+      <div class="row semana-acciones">
+        <button id="btn-completar-semana" class="btn btn-big btn-primary" type="button" data-i18n="completeWeek">✨ Completar mi semana</button>
+        <button id="btn-ir-compras" class="btn btn-big" type="button" data-i18n="goShopping">🛒 Ver lista de compras</button>
+        <button id="btn-limpiar-semana" class="btn btn-big" type="button" data-i18n="clearWeek">🧹 Limpiar semana</button>
+      </div>
+      <p id="semana-aviso" class="aviso" role="status" aria-live="polite"></p>
+      <div id="semana-dias" class="semana-dias"></div>
+      <p class="hint" data-i18n="weekLocalNote">Tu plan, las porciones y los marcados se guardan en este iPad o navegador, semana por semana. Por ahora no se sincronizan entre dispositivos.</p>
+    </div>
+  </section>
+
+  <!-- ===== RECETAS ===== -->
+  <section id="tab-recetas" class="tab-panel" role="tabpanel" aria-label="Recetas" hidden>
+    <div class="panel">
+      <h2 data-i18n="recetasTitle">📖 Recetas de plato principal</h2>
+      <p class="hint" data-i18n="recetasHint">Todas simples y fáciles, para almuerzo o cena. Busca, filtra y toca una para verla, cocinarla o mandarla a tu semana.</p>
+      <div class="row no-tengo-row">
+        <input id="buscar-recetas" type="search" data-i18n-ph="buscarPh" placeholder="Buscar: pollo, pasta, arepa…">
+      </div>
+      <div id="filtros-recetas" class="chips" role="group" aria-label="Filtros de recetas"></div>
+      <div id="bases-recetas" class="chips" role="group" aria-label="Base del plato"></div>
+      <p id="recetas-conteo" class="hint" role="status" aria-live="polite"></p>
+      <div id="recetas-grid" class="recetas-grid"></div>
+    </div>
+
+    <section class="panel" id="seccion-no-tengo" aria-label="No tengo un ingrediente">
+      <h2 data-i18n="noTengoTitle">🚫 No tengo esto</h2>
+      <p class="hint" data-i18n="noTengoHint">Escribe el ingrediente que te falta y te proponemos reemplazos simples o platos que no lo usan.</p>
+      <div class="row no-tengo-row">
+        <input id="no-tengo-input" type="text" data-i18n-ph="noTengoPh" placeholder="Ej.: leche, pollo, queso…">
+        <button id="btn-no-tengo" class="btn btn-big btn-primary" type="button" data-i18n="buscar">Buscar opciones</button>
+      </div>
+      <div id="no-tengo-resultados"></div>
+    </section>
+
+    <section class="panel" aria-label="Agregar receta propia">
+      <h2 data-i18n="addTitle">👩‍🍳 Agrega tu receta</h2>
+      <p class="hint" data-i18n="addHint">Las recetas de la casa entran como plato principal igual que las demás. Quedan guardadas en este iPad o navegador, en el idioma en que las escribas.</p>
+      <form id="form-receta">
+        <label><span data-i18n="fName">Nombre de la receta</span>
+          <input name="nombre" required maxlength="80" data-i18n-ph="fNamePh" placeholder="Ej.: Pollo de la abuela">
+        </label>
+        <div class="grid-2">
+          <label><span data-i18n="fMeal">¿Para cuándo?</span>
+            <select name="comida">
+              <option value="ambos" data-i18n="mealAmbos">Almuerzo y cena</option>
+              <option value="almuerzo" data-i18n="mealAlmuerzo">Almuerzo</option>
+              <option value="cena" data-i18n="mealCena">Cena</option>
+            </select>
+          </label>
+          <label><span data-i18n="fBase">Base del plato</span>
+            <select name="base" id="form-base"></select>
+          </label>
+          <label><span data-i18n="fTime">Tiempo (minutos)</span>
+            <input name="tiempo" type="number" min="1" max="600" value="30" required>
+          </label>
+          <label><span data-i18n="fServings">Porciones</span>
+            <input name="porciones" type="number" min="1" max="50" value="4" required>
+          </label>
+          <label><span data-i18n="fDifficulty">Dificultad</span>
+            <select name="dificultad">
+              <option data-i18n="diffEasy">Fácil</option>
+              <option data-i18n="diffMedium">Media</option>
+              <option data-i18n="diffHard">Avanzada</option>
+            </select>
+          </label>
+        </div>
+        <fieldset>
+          <legend data-i18n="fTags">Etiquetas</legend>
+          <div id="form-etiquetas" class="chips"></div>
+        </fieldset>
+        <label><span data-i18n="fIngredients">Ingredientes (uno por línea, con cantidad)</span>
+          <textarea name="ingredientes" rows="6" required data-i18n-ph="fIngredientsPh" placeholder="2 tazas de arroz&#10;1 cucharadita de sal"></textarea>
+        </label>
+        <label><span data-i18n="fSteps">Pasos (uno por línea)</span>
+          <textarea name="pasos" rows="6" required data-i18n-ph="fStepsPh" placeholder="Lava el arroz.&#10;Cocina a fuego bajo 18 minutos."></textarea>
+        </label>
+        <button class="btn btn-big btn-primary" type="submit" data-i18n="fSave">➕ Guardar mi receta</button>
+        <p id="form-aviso" class="aviso" role="status" aria-live="polite"></p>
+      </form>
+      <div id="mis-recetas"></div>
+    </section>
+  </section>
+
+  <!-- ===== COMPRAS ===== -->
+  <section id="tab-compras" class="tab-panel" role="tabpanel" aria-label="Compras" hidden>
+    <div class="panel" id="seccion-compras">
+      <h2 data-i18n="shoppingTitle">🛒 Compras de la semana</h2>
+      <p class="hint" data-i18n="weekListHint">Todo sumado y sin duplicados, agrupado por departamentos en orden de recorrido. Marca lo que ya echaste en el carrito o lo que ya tienes en casa. Es una lista para comprar en un solo Walmart: no confirma precios ni disponibilidad en vivo.</p>
+      <div class="semana-controles">
+        <div>
+          <p class="semana-etiqueta" data-i18n="weekServings">Porciones por comida</p>
+          <div id="compras-porciones" class="chips" role="group" aria-label="Porciones"></div>
+        </div>
+        <div class="semana-progreso-wrap">
+          <p class="semana-etiqueta" id="compras-progreso-texto"></p>
+          <div class="progreso semana-progreso"><div id="compras-progreso-barra"></div></div>
+        </div>
+      </div>
+      <p id="compras-aviso" class="aviso" role="status" aria-live="polite"></p>
+      <div id="compras-lista-wrap"></div>
+      <div class="row">
+        <button id="btn-ir-semana" class="btn btn-big" type="button" data-i18n="goWeek">📅 Ir a Mi semana</button>
       </div>
     </div>
-    <div class="row semana-acciones">
-      <button id="btn-completar-semana" class="btn btn-big" type="button" data-i18n="completeWeek">✨ Completar mi semana</button>
-      <button id="btn-lista-semana" class="btn btn-big btn-primary" type="button" data-i18n="genWeekList">🛒 Generar lista de compras</button>
-      <button id="btn-limpiar-semana" class="btn btn-big" type="button" data-i18n="clearWeek">🧹 Limpiar semana</button>
-    </div>
-    <p id="semana-aviso" class="aviso" role="status" aria-live="polite"></p>
-    <div id="semana-dias" class="semana-dias"></div>
-    <div id="semana-lista-wrap"></div>
-    <p class="hint" data-i18n="weekLocalNote">Tu plan, las porciones y los marcados se guardan en este iPad o navegador, semana por semana. Por ahora no se sincronizan entre dispositivos.</p>
-  </section>
-
-  <section class="panel" id="seccion-lista" aria-label="Lista de compras">
-    <h2 data-i18n="shoppingList">🛒 Lista de compras</h2>
-    <p class="hint" data-i18n="listHint">Se arma con los tres platos de tu menú. Marca lo que ya tienes o lo que ya echaste en el carrito.</p>
-    <div id="lista-compras"></div>
-    <div class="row">
-      <button id="btn-copiar-lista" class="btn" type="button" data-i18n="copyList">📋 Copiar lista</button>
-      <button id="btn-limpiar-lista" class="btn" type="button" data-i18n="clearList">🧹 Desmarcar todo</button>
-    </div>
-  </section>
-
-
-  <section class="panel" id="seccion-no-tengo" aria-label="No tengo un ingrediente">
-    <h2 data-i18n="noTengoTitle">🚫 No tengo esto</h2>
-    <p class="hint" data-i18n="noTengoHint">Escribe el ingrediente que te falta y te proponemos reemplazos simples o recetas que no lo usan.</p>
-    <div class="row no-tengo-row">
-      <input id="no-tengo-input" type="text" data-i18n-ph="noTengoPh" placeholder="Ej.: leche, pollo, queso…">
-      <button id="btn-no-tengo" class="btn btn-big btn-primary" type="button" data-i18n="buscar">Buscar opciones</button>
-    </div>
-    <div id="no-tengo-resultados"></div>
-  </section>
-
-  <section class="panel" aria-label="Menús favoritos">
-    <h2 data-i18n="favsTitle">⭐ Tus menús favoritos</h2>
-    <div id="favoritos"></div>
-  </section>
-
-  <section class="panel" aria-label="Agregar receta propia">
-    <h2 data-i18n="addTitle">👩‍🍳 Agrega tu receta</h2>
-    <p class="hint" data-i18n="addHint">Las recetas de la casa entran al combinador igual que las demás. Quedan guardadas en este iPad o navegador, en el idioma en que las escribas.</p>
-    <form id="form-receta">
-      <label><span data-i18n="fName">Nombre de la receta</span>
-        <input name="nombre" required maxlength="80" data-i18n-ph="fNamePh" placeholder="Ej.: Pollo de la abuela">
-      </label>
-      <div class="grid-2">
-        <label><span data-i18n="fCategory">Categoría</span>
-          <select name="categoria">
-            <option value="entrante" data-i18n="catEntrante">Entrante</option>
-            <option value="principal" data-i18n="catPrincipal">Plato principal</option>
-            <option value="postre" data-i18n="catPostre">Postre</option>
-          </select>
-        </label>
-        <label><span data-i18n="fTime">Tiempo (minutos)</span>
-          <input name="tiempo" type="number" min="1" max="600" value="30" required>
-        </label>
-        <label><span data-i18n="fServings">Porciones</span>
-          <input name="porciones" type="number" min="1" max="50" value="4" required>
-        </label>
-        <label><span data-i18n="fDifficulty">Dificultad</span>
-          <select name="dificultad">
-            <option data-i18n="diffEasy">Fácil</option>
-            <option data-i18n="diffMedium">Media</option>
-            <option data-i18n="diffHard">Avanzada</option>
-          </select>
-        </label>
-      </div>
-      <fieldset>
-        <legend data-i18n="fTags">Etiquetas</legend>
-        <div id="form-etiquetas" class="chips"></div>
-      </fieldset>
-      <label><span data-i18n="fIngredients">Ingredientes (uno por línea, con cantidad)</span>
-        <textarea name="ingredientes" rows="6" required data-i18n-ph="fIngredientsPh" placeholder="2 tazas de arroz&#10;1 cucharadita de sal"></textarea>
-      </label>
-      <label><span data-i18n="fSteps">Pasos (uno por línea)</span>
-        <textarea name="pasos" rows="6" required data-i18n-ph="fStepsPh" placeholder="Lava el arroz.&#10;Cocina a fuego bajo 18 minutos."></textarea>
-      </label>
-      <button class="btn btn-big btn-primary" type="submit" data-i18n="fSave">➕ Guardar mi receta</button>
-      <p id="form-aviso" class="aviso" role="status" aria-live="polite"></p>
-    </form>
-    <div id="mis-recetas"></div>
   </section>
 
   <section class="panel planes" aria-label="Planes">
@@ -189,9 +223,9 @@
         <h3 data-i18n="planFree">Prueba gratis</h3>
         <p class="precio">$0</p>
         <ul>
-          <li data-i18n="planFree1">Combinador completo de 3 tarjetas</li>
-          <li data-i18n="planFree2">Catálogo inicial de recetas</li>
-          <li data-i18n="planFree3">Lista de compras y favoritos</li>
+          <li data-i18n="planFree1">Ideas de almuerzo y cena sin pensar</li>
+          <li data-i18n="planFree2">Catálogo grande de platos principales simples</li>
+          <li data-i18n="planFree3">Plan semanal y lista de compras para Walmart</li>
         </ul>
       </article>
       <article class="plan plan-premium">
@@ -199,7 +233,7 @@
         <p class="precio" data-i18n="planSoon">Próximamente</p>
         <ul>
           <li data-i18n="planPrem1">Colecciones nuevas cada mes</li>
-          <li data-i18n="planPrem2">Menú semanal automático</li>
+          <li data-i18n="planPrem2">Compra en un toque en tu supermercado</li>
           <li data-i18n="planPrem3">Sincronización entre dispositivos</li>
         </ul>
       </article>
@@ -214,7 +248,7 @@
       <li data-i18n="install2">Toca Compartir (el cuadro con la flecha hacia arriba).</li>
       <li data-i18n="install3">Toca «Añadir a pantalla de inicio» y confirma. Queda como una app, con su icono, y funciona sin internet después de la primera carga.</li>
     </ol>
-    <p class="hint" data-i18n="localNote">Tus favoritos, tu lista y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.</p>
+    <p class="hint" data-i18n="localNote">Tus favoritos, tu semana y tus recetas propias se guardan en este iPad o navegador (localStorage). Por ahora no se sincronizan entre dispositivos: lo que guardes en el iPad no aparece solo en el teléfono.</p>
   </section>
 </main>
 

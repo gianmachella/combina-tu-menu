@@ -91,7 +91,8 @@ const I18N = {
     sustitucionesPara: "Reemplazos simples para", recetasSin: "Recetas que no lo usan",
     usarEnMenu: "Usar en el menú", escribeIngrediente: "Escribe un ingrediente primero.",
     sinOpciones: "No tenemos reemplazo registrado para eso, pero mira las recetas que no lo usan.",
-    ningunaSin: "Todas las recetas del catálogo lo usan de alguna forma. Prueba con un reemplazo."
+    ningunaSin: "Todas las recetas del catálogo lo usan de alguna forma. Prueba con un reemplazo.",
+    introFrase: "¿Qué cocinamos hoy?", introSaltar: "Toca para saltar"
   },
   en: {
     titulo: "Combina tu Menú — Invent today's menu",
@@ -164,7 +165,8 @@ const I18N = {
     sustitucionesPara: "Simple replacements for", recetasSin: "Recipes that don't use it",
     usarEnMenu: "Use in my menu", escribeIngrediente: "Type an ingredient first.",
     sinOpciones: "We don't have a registered replacement for that, but check the recipes that don't use it.",
-    ningunaSin: "Every recipe in the catalog uses it somehow. Try a replacement."
+    ningunaSin: "Every recipe in the catalog uses it somehow. Try a replacement.",
+    introFrase: "What's for dinner?", introSaltar: "Tap to skip"
   }
 };
 
@@ -266,6 +268,7 @@ function aplicarReemplazo(cat, idx, sustitucionId, opcionIdx, volverA) {
   guardar("ctm_reemplazos", reemplazos);
   pintarLista();
   if (volverA === "cocina") pintarPaso(); else verReceta(cat);
+  resaltarIngrediente(idx);
 }
 function revertirReemplazo(cat, idx, volverA) {
   const r = recetaPorId(actual[cat]);
@@ -274,6 +277,7 @@ function revertirReemplazo(cat, idx, volverA) {
   guardar("ctm_reemplazos", reemplazos);
   pintarLista();
   if (volverA === "cocina") pintarPaso(); else verReceta(cat);
+  resaltarIngrediente(idx);
 }
 function buscarNoTengo() {
   const input = $("#no-tengo-input");
@@ -376,6 +380,41 @@ function aviso(id, texto) {
   if (el) el.textContent = texto || "";
 }
 
+/* ---------- Animaciones (v3) ---------- */
+const movimientoReducido = window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animar(el, clase, duracion) {
+  if (!el || movimientoReducido) return;
+  el.classList.remove(clase);
+  void el.offsetWidth; // reinicia la animación
+  el.classList.add(clase);
+  setTimeout(function () { el.classList.remove(clase); }, duracion || 600);
+}
+function tarjetaEl(cat) {
+  return document.querySelector('.tarjeta[data-cat="' + cat + '"]');
+}
+let toastTimer = null;
+function mostrarToast(texto) {
+  const toast = $("#toast");
+  if (!toast) return;
+  toast.textContent = texto;
+  toast.hidden = false;
+  toast.classList.remove("toast-sale");
+  animar(toast, "toast-entra", 450);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toast.classList.add("toast-sale");
+    setTimeout(function () { toast.hidden = true; toast.classList.remove("toast-sale"); }, 320);
+  }, 2400);
+}
+function resaltarIngrediente(idx) {
+  const items = document.querySelectorAll("#overlay-contenido .ingrediente-item");
+  if (items[idx]) {
+    animar(items[idx], "resaltado", 1650);
+    items[idx].scrollIntoView({ behavior: movimientoReducido ? "auto" : "smooth", block: "center" });
+  }
+}
+
 /* ---------- Tarjetas ---------- */
 function tarjetaHTML(categoria) {
   const r = recetaPorId(actual[categoria]);
@@ -385,14 +424,14 @@ function tarjetaHTML(categoria) {
     return '<span class="tag">' + etiquetaTexto(t) + "</span>";
   }).join("");
   return '' +
-  '<article class="tarjeta ' + cat.clase + (bloqueos[categoria] ? " bloqueada" : "") + '">' +
+  '<article class="tarjeta ' + cat.clase + (bloqueos[categoria] ? " bloqueada" : "") + '" data-cat="' + categoria + '">' +
     '<p class="tarjeta-cat">' + cat.icono + " " + nombreCategoria(categoria) + (r.propia ? ' · <span class="tag tag-propia">' + t("deLaCasa") + "</span>" : "") + "</p>" +
     "<h3>" + escapar(nombreReceta(r)) + "</h3>" +
     '<p class="tarjeta-meta">⏱️ ' + r.tiempo + " " + t("min") + " · 🍽️ " + r.porciones + " " + t("porciones") + " · " + escapar(dificultadTexto(r.dificultad)) + "</p>" +
     '<div class="tags">' + etiquetas + "</div>" +
     '<div class="tarjeta-acciones">' +
-      '<button class="btn" type="button" data-accion="ver" data-cat="' + categoria + '">" + t("verReceta") + "</button>' +
-      '<button class="btn" type="button" data-accion="cocinar" data-cat="' + categoria + '"">" + t("cocinar") + "</button>' +
+      '<button class="btn" type="button" data-accion="ver" data-cat="' + categoria + '">' + t("verReceta") + "</button>" +
+      '<button class="btn" type="button" data-accion="cocinar" data-cat="' + categoria + '">' + t("cocinar") + "</button>" +
       '<button class="btn" type="button" data-accion="cambiar" data-cat="' + categoria + '" ' + (bloqueos[categoria] ? "disabled" : "") + ">" + t("cambiar") + "</button>" +
       '<button class="btn ' + (bloqueos[categoria] ? "btn-lock-on" : "") + '" type="button" data-accion="bloquear" data-cat="' + categoria + '" aria-pressed="' + bloqueos[categoria] + '">' + (bloqueos[categoria] ? t("bloqueado") : t("bloquear")) + "</button>" +
     "</div>" +
@@ -412,7 +451,26 @@ function pintarTarjetas() {
   guardar("ctm_menu_actual", actual);
 }
 
+let inventando = false;
 function inventarMenu() {
+  if (inventando) return;
+  const libres = ["entrante", "principal", "postre"].filter(function (c) { return !bloqueos[c]; });
+  if (!movimientoReducido && libres.length) {
+    inventando = true;
+    libres.forEach(function (cat, i) {
+      const el = tarjetaEl(cat);
+      if (el) {
+        el.style.animationDelay = (i * 90) + "ms";
+        animar(el, "barajando", 800);
+        setTimeout(function () { el.style.animationDelay = ""; }, 820);
+      }
+    });
+    setTimeout(function () { inventando = false; inventarMenuAhora(libres); }, 520);
+    return;
+  }
+  inventarMenuAhora(libres);
+}
+function inventarMenuAhora(libres) {
   let problemas = [];
   ["entrante", "principal", "postre"].forEach(function (cat) {
     if (bloqueos[cat]) return;
@@ -427,6 +485,14 @@ function inventarMenu() {
   });
   pintarTarjetas();
   pintarLista();
+  (libres || []).forEach(function (cat, i) {
+    const el = tarjetaEl(cat);
+    if (el) {
+      el.style.animationDelay = (i * 90) + "ms";
+      animar(el, "pop-entra", 750);
+      setTimeout(function () { el.style.animationDelay = ""; }, 770);
+    }
+  });
   aviso("#menu-aviso", problemas.length ? t("sinRecetas")(problemas.join(", ")) : "");
 }
 
@@ -434,17 +500,28 @@ function cambiarTarjeta(cat) {
   const p = pool(cat);
   if (!p.length) {
     aviso("#menu-aviso", t("sinRecetasCat")(nombreCategoria(cat).toLowerCase()));
+    animar(tarjetaEl(cat), "rebote", 500);
     return;
   }
-  let nueva = alAzar(p);
-  if (p.length > 1) {
-    let intentos = 0;
-    while (nueva.id === actual[cat] && intentos < 8) { nueva = alAzar(p); intentos++; }
+  const aplicarCambio = function () {
+    let nueva = alAzar(p);
+    if (p.length > 1) {
+      let intentos = 0;
+      while (nueva.id === actual[cat] && intentos < 8) { nueva = alAzar(p); intentos++; }
+    }
+    actual[cat] = nueva.id;
+    aviso("#menu-aviso", "");
+    pintarTarjetas();
+    pintarLista();
+    animar(tarjetaEl(cat), "flip-entra", 420);
+  };
+  const el = tarjetaEl(cat);
+  if (!movimientoReducido && el) {
+    animar(el, "flip-sale", 260);
+    setTimeout(aplicarCambio, 215);
+  } else {
+    aplicarCambio();
   }
-  actual[cat] = nueva.id;
-  aviso("#menu-aviso", "");
-  pintarTarjetas();
-  pintarLista();
 }
 
 /* ---------- Filtros ---------- */
@@ -513,11 +590,13 @@ function guardarFavorito() {
   const ya = favoritos.some(function (f) {
     return f.entrante === copia.entrante && f.principal === copia.principal && f.postre === copia.postre;
   });
-  if (ya) { aviso("#menu-aviso", t("favYa")); return; }
+  animar($("#btn-favorito"), "corazon-pop", 600);
+  if (ya) { aviso("#menu-aviso", t("favYa")); mostrarToast(t("favYa")); return; }
   favoritos.unshift(copia);
   guardar("ctm_favoritos", favoritos);
   pintarFavoritos();
   aviso("#menu-aviso", t("favGuardado"));
+  mostrarToast(t("favGuardado"));
 }
 
 /* ---------- Receta y modo cocina ---------- */
@@ -540,16 +619,41 @@ let modoCocinaActivo = false;
 let cocina = null; // {receta, paso}
 
 function abrirOverlay(html) {
+  const overlay = $("#overlay");
+  const estabaOculto = overlay.hidden;
+  overlay.classList.remove("overlay-sale");
+  const card = overlay.querySelector(".overlay-card");
+  if (card) card.classList.remove("hoja-sale");
   $("#overlay-contenido").innerHTML = html;
-  $("#overlay").hidden = false;
+  overlay.hidden = false;
   document.body.style.overflow = "hidden";
+  if (estabaOculto) {
+    animar(card, "hoja-entra", 460);
+  } else {
+    animar($("#overlay-contenido"), "contenido-entra", 400);
+  }
 }
+let cerrandoOverlay = false;
 function cerrarOverlay() {
-  $("#overlay").hidden = true;
-  document.body.style.overflow = "";
+  const overlay = $("#overlay");
+  if (overlay.hidden || cerrandoOverlay) return;
   modoCocinaActivo = false;
   cocina = null;
   soltarWakeLock();
+  const terminar = function () {
+    overlay.hidden = true;
+    overlay.classList.remove("overlay-sale");
+    const card = overlay.querySelector(".overlay-card");
+    if (card) card.classList.remove("hoja-sale");
+    document.body.style.overflow = "";
+    cerrandoOverlay = false;
+  };
+  if (movimientoReducido) { terminar(); return; }
+  cerrandoOverlay = true;
+  overlay.classList.add("overlay-sale");
+  const card = overlay.querySelector(".overlay-card");
+  if (card) card.classList.add("hoja-sale");
+  setTimeout(terminar, 235);
 }
 
 function verReceta(cat) {
@@ -577,7 +681,7 @@ function cocinar(cat) {
   pintarPaso();
 }
 
-function pintarPaso() {
+function pintarPaso(direccion) {
   const r = cocina.receta;
   const pasos = pasosReceta(r);
   const total = pasos.length;
@@ -599,9 +703,10 @@ function pintarPaso() {
     "<p class='hint'>" + t("pantallaHint") + "</p>"
   );
   const ant = $("#paso-anterior");
-  if (ant) ant.addEventListener("click", function () { cocina.paso--; pintarPaso(); });
+  if (direccion) animar(document.querySelector(".paso-grande"), direccion > 0 ? "paso-der" : "paso-izq", 420);
+  if (ant) ant.addEventListener("click", function () { cocina.paso--; pintarPaso(-1); });
   const sig = $("#paso-siguiente");
-  if (sig) sig.addEventListener("click", function () { cocina.paso++; pintarPaso(); });
+  if (sig) sig.addEventListener("click", function () { cocina.paso++; pintarPaso(1); });
   const fin = $("#paso-fin");
   if (fin) fin.addEventListener("click", cerrarOverlay);
 }
@@ -633,13 +738,44 @@ function menuInicial() {
   };
 }
 
+function iniciarIntro() {
+  const intro = $("#intro");
+  if (!intro || intro.style.display === "none") return;
+  const frase = $("#intro-frase");
+  const saltar = $("#intro-saltar");
+  if (frase) frase.textContent = t("introFrase");
+  if (saltar) saltar.textContent = t("introSaltar");
+  intro.querySelectorAll("[data-intro-cat]").forEach(function (el) {
+    el.textContent = nombreCategoria(el.getAttribute("data-intro-cat"));
+  });
+  let terminada = false;
+  const terminar = function () {
+    if (terminada) return;
+    terminada = true;
+    try { sessionStorage.setItem("ctm_intro_vista", "1"); } catch (e) {}
+    intro.classList.add("intro-sale");
+    setTimeout(function () { intro.style.display = "none"; }, movimientoReducido ? 60 : 580);
+  };
+  intro.addEventListener("click", terminar);
+  intro.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" || ev.key === " " || ev.key === "Escape") terminar();
+  });
+  setTimeout(terminar, movimientoReducido ? 900 : 3000);
+}
+
 document.addEventListener("DOMContentLoaded", function () {
+  iniciarIntro();
   menuInicial();
   aplicarIdioma();
   ["es", "en"].forEach(function (l) {
     $("#lang-" + l).addEventListener("click", function () {
+      if (idioma === l) return;
       idioma = l;
       guardar("ctm_idioma", idioma);
+      document.body.classList.remove("idioma-cambia");
+      void document.body.offsetWidth;
+      document.body.classList.add("idioma-cambia");
+      setTimeout(function () { document.body.classList.remove("idioma-cambia"); }, 420);
       aviso("#menu-aviso", ""); aviso("#filtro-aviso", ""); aviso("#form-aviso", "");
       aplicarIdioma();
     });
@@ -668,6 +804,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const f = btn.getAttribute("data-filtro");
     if (filtrosActivos.has(f)) filtrosActivos.delete(f); else filtrosActivos.add(f);
     pintarFiltros();
+    animar(document.querySelector('[data-filtro="' + f + '"]'), "chip-pop", 450);
     pintarTarjetas();
     const vacias = ["entrante", "principal", "postre"].filter(function (c) { return !pool(c).length; });
     aviso("#filtro-aviso", vacias.length
@@ -681,7 +818,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const cat = btn.getAttribute("data-cat");
     const accion = btn.getAttribute("data-accion");
     if (accion === "cambiar") cambiarTarjeta(cat);
-    else if (accion === "bloquear") { bloqueos[cat] = !bloqueos[cat]; pintarTarjetas(); }
+    else if (accion === "bloquear") {
+      bloqueos[cat] = !bloqueos[cat];
+      pintarTarjetas();
+      animar(tarjetaEl(cat), "rebote", 520);
+      const btnCandado = document.querySelector('.tarjeta[data-cat="' + cat + '"] [data-accion="bloquear"]');
+      animar(btnCandado, "candado-pop", 480);
+    }
     else if (accion === "ver") verReceta(cat);
     else if (accion === "cocinar") cocinar(cat);
   });
@@ -691,7 +834,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!chk) return;
     listaMarcada[chk.getAttribute("data-clave")] = chk.checked;
     guardar("ctm_lista_marcada", listaMarcada);
-    pintarLista();
+    const etiqueta = chk.closest(".item-lista");
+    if (etiqueta) etiqueta.classList.toggle("marcado", chk.checked);
   });
 
   $("#btn-limpiar-lista").addEventListener("click", function () {
@@ -720,6 +864,11 @@ document.addEventListener("DOMContentLoaded", function () {
       if (f && recetaPorId(f.entrante) && recetaPorId(f.principal) && recetaPorId(f.postre)) {
         actual = { entrante: f.entrante, principal: f.principal, postre: f.postre };
         pintarTarjetas(); pintarLista();
+        ["entrante", "principal", "postre"].forEach(function (c, i) {
+          const el = tarjetaEl(c);
+          if (el) { el.style.animationDelay = (i * 90) + "ms"; animar(el, "pop-entra", 750);
+            setTimeout(function () { el.style.animationDelay = ""; }, 770); }
+        });
         $("#tarjetas").scrollIntoView({ behavior: "smooth", block: "center" });
       } else {
         aviso("#menu-aviso", t("favSinReceta"));
@@ -802,6 +951,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!r) return;
     actual[r.categoria] = r.id;
     pintarTarjetas(); pintarLista();
+    animar(tarjetaEl(r.categoria), "flip-entra", 460);
     $("#tarjetas").scrollIntoView({ behavior: "smooth", block: "center" });
   });
 

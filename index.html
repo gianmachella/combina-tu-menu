@@ -16,6 +16,35 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<!-- Combina tu Menú v3: intro animada + acciones animadas -->
+<div id="intro" class="intro" role="button" tabindex="0" aria-label="Saltar introducción / Skip intro">
+  <div class="intro-destellos" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+  <div class="intro-platos" aria-hidden="true">
+    <div class="intro-plato intro-plato-1"><span class="intro-vapor">〰️</span><span class="intro-emoji">🥟</span><small data-intro-cat="entrante">Entrante</small></div>
+    <div class="intro-plato intro-plato-2"><span class="intro-vapor">〰️</span><span class="intro-emoji">🍗</span><small data-intro-cat="principal">Plato principal</small></div>
+    <div class="intro-plato intro-plato-3"><span class="intro-vapor">〰️</span><span class="intro-emoji">🍮</span><small data-intro-cat="postre">Postre</small></div>
+  </div>
+  <h1 class="intro-titulo">Combina tu Menú</h1>
+  <p class="intro-frase" id="intro-frase">¿Qué cocinamos hoy?</p>
+  <p class="intro-saltar" id="intro-saltar">Toca para saltar</p>
+</div>
+<script>
+(function () {
+  var intro = document.getElementById("intro");
+  try {
+    if (sessionStorage.getItem("ctm_intro_vista")) { intro.style.display = "none"; return; }
+    var idiomaGuardado = JSON.parse(localStorage.getItem("ctm_idioma") || '"es"');
+    if (idiomaGuardado === "en") {
+      document.getElementById("intro-frase").textContent = "What's for dinner?";
+      document.getElementById("intro-saltar").textContent = "Tap to skip";
+      var cats = { entrante: "Starter", principal: "Main course", postre: "Dessert" };
+      intro.querySelectorAll("[data-intro-cat]").forEach(function (el) {
+        el.textContent = cats[el.getAttribute("data-intro-cat")];
+      });
+    }
+  } catch (e) { /* la intro igual se puede saltar con un toque */ }
+})();
+</script>
 <header class="hero">
   <div class="hero-inner">
     <div class="lang-switch" role="group" aria-label="Idioma / Language">
@@ -169,6 +198,8 @@
     <div id="overlay-contenido"></div>
   </div>
 </div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="recipes.js"></script>
 <script src="recipes-en.js"></script>

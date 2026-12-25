@@ -1,6 +1,6 @@
 "use strict";
 /* Service worker: caché offline básico de Combina tu Menú */
-const CACHE = "combina-tu-menu-v4";
+const CACHE = "combina-tu-menu-v5";
 const ARCHIVOS = [
   ".",
   "index.html",
